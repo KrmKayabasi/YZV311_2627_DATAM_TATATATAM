@@ -1,15 +1,22 @@
 # PROJECT_STATE
 
-_Last update: 2026-11-07. Phases 1 and 2 done. Phase 3 waits for the human's go-ahead._
+_Last update: 2026-11-07. Phases 1–2 done; Phase 3 feature families done (waiting for the human before tuning / Phase 4)._
 
 ## Status
 | Phase | State |
 |---|---|
 | 1. Setup, labels, EDA | **done** (`src/io.py`, `src/labels.py`, `src/clean.py`, `notebooks/01_eda.py`) |
 | 2. Validation design + baselines | **done** (`src/cv.py`, `src/features/base.py`, `src/baselines.py`, `src/adversarial.py`, `src/report_metrics.py`) |
-| 3–5 | not started (waiting for approval) |
+| 3. Feature families | **done**: all families built, leakage-tested, evaluated; see "Phase 3" below |
+| 4–5 | not started |
 
-Best OOF AUC: **0.77381** (`A_base4`, LightGBM on 51 base features, 5-fold s42; seeds 7/2024: 0.77386 / 0.77382). This baseline is shared by Track A and Track B (no `hist_*` yet).
+**Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
+
+**Best Track A: `A_d_p3_prod_3s` = base + visit + prod (139 features), dev OOF AUC 0.78427 (s42), 3-seed mean 0.78415, fold std 0.0016.** Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
+
+Submissions: `submissions/A_base4b_oof0.77339.csv` (LB: pending).
+
+Leakage gate: `pytest -q` (tests/test_leakage.py) must pass for a family before `src.build_features` accepts it (code-hash stamps in `data/features/_leak_ok/`).
 
 Reproduce Phase 2: `python -c "from src.io import build_dedup; build_dedup()"`, then `python -m src.baselines`, then `python -m src.adversarial --pi 0.058`. Folds are fixed in `data/folds.parquet` (do not regenerate).
 
@@ -91,7 +98,7 @@ Test sits close to train negatives, as expected from the lower test prevalence.
 ### Train vs test & prevalence
 - No events outside train ∪ test; the test activity distribution lies between train negatives and train positives, much closer to the negatives (fig. 06).
 - **Moment-based prevalence estimate** (if downsampling was random, `test = π·pos + (1−π)·neg` for any indicator): π̂ = 0.037 (has_buy), 0.049 (has_add), 0.054 (has_search), 0.051 (has_visit), 0.063 (any event ≤ 7 d), 0.060 (buy ≤ 28 d), 0.065 (add ≤ 7 d), 0.058 (≥ 10 active days). Range ≈ **4–6.5%**. The spread is somewhat larger than sampling noise (≈ ±0.01), so the test set may not be a perfectly random natural sample; adversarial validation on negatives-only (Phase 2) will check this.
-- Historical analogue: share of already-seen users who buy within the next 14 days, rolling cutoffs Jul–Oct: 10.0% (Jul 7, small base) falling to **5.2–5.8% for Sep–Oct cutoffs**. Consistent with π̂ ≈ 5–6% (the 11.11 window may be somewhat higher).
+- Historical analogue: share of already-seen users who buy within the next 14 days, rolling cutoffs Jul–Oct: 10.0% (Jul 7, small base) falling to 5.2–5.8% for Sep–Oct cutoffs. **⚠ This rate is biased upward and is NOT a validation of π̂.** The event population is train ∪ test, and train negatives were downsampled, so the population over-represents future buyers. Those users also buy more in historical windows. It is descriptive only.
 - ⇒ Precision@K / Lift / AP on the 20%-positive train set will strongly overstate test values; report them prevalence-adjusted with π̂.
 
 ### Figures
@@ -138,11 +145,20 @@ Fold std of univariate AUCs: 0.001–0.003. Visit-based recency and volume domin
 - Base4 best iterations 106–192 (lr 0.05); top gain: any_rec 36%, buy_days 13%, visit_rec 6%, act_days 3.5%, add_rec 3.5%.
 - The seed-to-seed spread of OOF AUC is < 0.0001, so differences ≥ 0.0005 are real (as AGENTS 4.1 assumes).
 - Within-segment AUC is **lower for users with purchase history** (0.755) than without (0.782). Within-segment AUCs are not directly comparable with the overall AUC, because `has_purchase_history` itself separates the segments.
-- Small optimism caveat: early stopping uses each fold's validation part (as AGENTS 6.1 specifies). The 80/20 holdout (0.7748) agrees with OOF.
+- A_base4 used each outer validation fold for early stopping, which is slightly optimistic. Fixed in **A_base4b**: early stopping on a stratified 10% inner split of each training fold (and of the holdout's training part); the outer fold only scores. All later experiments use this protocol (`src/train.py`).
+
+| | OOF s42 | fold std | OOF s7 / s2024 | 3-seed mean | 80/20 holdout | AUC with hist / no hist | best iters |
+|---|---|---|---|---|---|---|---|
+| A_base4 (ES on outer fold) | 0.77381 | 0.0018 | 0.77386 / 0.77382 | 0.77383 | 0.77483 | 0.7546 / 0.7817 | 106–192 |
+| **A_base4b** (ES on inner 10%) | **0.77339** | 0.0019 | 0.77358 / 0.77338 | **0.77345** | **0.77448** | 0.7542 / 0.7812 | 108–196 |
+| Δ | −0.00042 | | | −0.00038 | −0.00035 | −0.0004 / −0.0005 | |
+
+The ≈ −0.0004 difference combines two effects: the removed early-stopping optimism and 10% less training data per fold. It is below the 0.0005 noise threshold. Ranking conclusions are unchanged; A_base4b is the reference for Phase 3.
+- Base4b extra segments (OOF s42): cart-active (28 d) 0.752 (n 54k); no-history cart users 0.796 (n 54k); visit-only 0.745 (n 52k); inactive > 28 d **0.691** (n 140k, 10.2% positive) ← the weakest large segment.
 
 ### Prevalence estimate
 - EM prior adjustment (Saerens 2002) on base4's fold-averaged test scores (3 seeds × 5 folds): **π̂ = 0.058**. OOF mean score 0.200 (calibrated at 20%), test mean score 0.175.
-- Consistent with the Phase 1 moment estimates (0.037–0.065) and with the historical 14-day buy rate (5.2–5.8%).
+- Consistent with the Phase 1 moment estimates (0.037–0.065). (The historical 14-day buy rate is biased upward and is not used as validation; see the Data Card.)
 - Base4 prevalence-dependent metrics (OOF s42): AP 0.494 at 20% → **0.222 adjusted to π̂**; top 5%: precision 0.680 → 0.288 adjusted, lift 3.40 → 4.97 adjusted; top 10%: precision 0.593 → 0.225 adjusted, recall 0.296 → 0.388 adjusted, lift 2.96 → 3.88 adjusted.
 
 ### Id overlap: user-level vs event-weighted (`reports/phase2_adversarial.json`)
@@ -167,16 +183,103 @@ The low distinct-id overlap comes from the long tail: event-weighted, most test 
 The null reference is built only from train users: train side = folds 2–4; pseudo-test = all fold-0/1 negatives plus fold-0/1 positives subsampled to 5.8% prevalence. Both real AUCs fall **inside the null range**: the train/test difference is fully explained by the lower test prevalence, and there is **no serious covariate shift**. The top adversarial features in the real and null runs are the same (any_rec, buy_days, visit_rec, rec features), which is again the prevalence signature.
 - Per-feature check (`reports/adversarial_univariate.csv`, real (train neg vs test) minus null): the largest excess is on the purchase-history features (buy_first −0.0027, buy_rec −0.0024, buy_days −0.0022, has_purchase_history −0.0020). Test users have slightly less purchase history than π̂ = 0.058 implies, which matches the lower moment π̂ from has_buy (0.037). It is about 2–3 standard errors and practically negligible (adversarial AUC unchanged). No feature needs to be dropped.
 
+## Protocol change: sealed holdout (dev-only CV)
+Stratification of the existing folds inside the dev subset (`reports/dev_fold_stratification.json`): dev = 209,660 users, 41,932 positives (20.00%); holdout = 52,415 users (20.00%).
+
+| seed | fold sizes | positive rate per fold |
+|---|---|---|
+| 42 | 41,851 / 41,841 / 41,861 / 41,951 / 42,156 | 19.97 / 20.00 / 19.98 / 19.92 / 20.13 % |
+| 7 | 41,897 / 41,887 / 41,982 / 41,923 / 41,971 | 19.94 / 20.02 / 20.02 / 19.97 / 20.05 % |
+| 2024 | 41,869 / 42,018 / 42,010 / 41,874 / 41,889 | 20.20 / 19.98 / 19.95 / 19.95 / 19.93 % |
+
+Max deviation 0.2 pp, so no refolding is needed.
+
+| exp_id | protocol | OOF s42 | fold std | s7 / s2024 | 3-seed mean | best iters | runtime |
+|---|---|---|---|---|---|---|---|
+| A_base4b | all 262k users, inner ES | 0.77339 | 0.0019 | 0.77358 / 0.77338 | 0.77345 | 108–196 | – |
+| **A_d_base4** | dev 210k only, inner ES | **0.77257** | 0.0019 | 0.77266 / 0.77269 | **0.77264** | 119–153 | 104 s |
+
+The −0.0008 difference comes from 20% less training data (and a different evaluation population). Phase 3 compares against A_d_base4. No Phase 3 experiment had been logged before this change: the first cart attempt stopped at the leakage gate, so nothing else needed rerunning.
+
+A_d_base4 segment AUCs (dev OOF s42): with history 0.7538 / no history 0.7800; cart-active 0.7526; no-history cart users 0.7945; visit-only 0.7461; inactive > 28 d 0.6879; activity quartiles (act_days): Q1 (= 1 day, n 79k, 10.4% pos) **0.6818**, Q2 (2 days) 0.7258, Q3 (3–6) 0.7383, Q4 (> 6, 36.6% pos) 0.7464.
+
+Note: the Phase 2 univariate AUC table and the adversarial/EM analyses used all 262k users. They involved no model selection on the holdout, but from now on univariate screening uses dev users only.
+
+## Same-day repeated rows: H1 (logging error) vs H2 (real behaviour)
+`notebooks/02_duplicates.py` → `reports/duplicates.json`, `reports/figures/dup_01..05_*.png`. Day granularity: "exact duplicate" = same (user, sku | query, day) repeated.
+
+| Test | Result | Supports |
+|---|---|---|
+| a. Multiplicity k (buy) | k = 1: 431k, 2: 106k, **3: 8.4k** (zero-truncated NB expects 14.2k), 4: 1.1k, 6: 120 (NB 12), 8: 23 (NB 0.1). **91% of repeated triples are exactly k = 2**; n3/n2 = 0.079 vs NB 0.149; mild even excess in the tail (n6/n5 0.50, n8/n7 0.64 vs NB 0.08, 0.06). | **H1** for buy (a spike at exactly 2, not a smooth quantity curve) |
+| a. Multiplicity (add, remove, search) | Smooth, monotone ratios with no even/odd alternation (add n4/n3 0.40, n5/n4 0.48, n6/n5 0.57); heavier tails than NB (power users). Search is close to NB at every k. | **H2** for add/remove/search |
+| b. Within (user, day), ≥ 2 keys | buy: "all repeated" days 8,936 vs 1,439 expected if triples repeated independently; 40% of days with any repeat have the whole basket repeated. add: 5,456 vs 2,152 (7.5%); remove 1,191 vs 254 (5.3%); search 9,156 vs 7,876 (7.3%). | **H1** for buy (whole baskets doubled); add/remove/search mostly partial → H2 |
+| c. Price bucket / category | buy repeat rate **rises with price**: 0.16 (0–9) → 0.25 (80–89) → **0.36 (90–99)**. Unchanged on normal days (0.08 → 0.29). Top-30 category rates 0.13–0.49. add: highest for the cheapest items (0.20 vs ≈ 0.155 elsewhere), flat otherwise; remove flat. | buy: **H1** (people do not buy two of the most expensive items more often); add: weak H2 (cheap items added repeatedly) |
+| d. Time | **buy: episodic spikes**: 33 days with repeat rate > 0.3 (up to 0.80), roughly at each month end (06-30/07-01, 07-27…08-01, 08-22…09-01, 09-27…10-01, 10-24…10-31) and **11-04 … 11-08**. Normal days ≈ 0.10–0.12. Spike days hold 25% of buy triples, and half of their triples are doubled (k = 2: 61.7k vs k = 1: 67.9k). add/remove/search: flat (daily std 0.010 / 0.011 / 0.036); weekday effect only for buy (Fri 0.25 vs Tue 0.19). | **H1** for buy (an on/off process, a pipeline artifact); H2 for the others |
+| e. Per-user extra-row share (≥ 5 rows) | buy: 27% of users have 0; no clear second mode at 0.5 (7% in 0.45–0.55). search: median 0.49 (most users repeat searches). | Inconclusive for buy (the artifact is day-level, not user-level); H2 for search |
+| f. Cross-table | P(add repeated \| buy repeated) = 0.40 vs 0.27 when buy is not repeated; for buy k = 2 triples, add k = 2 in only 19.5% (vs 13.7% for buy k = 1). Search is unaffected (0.68 vs 0.66). Add-remove-add: 61% of add k ≥ 2 triples have a same-day remove (vs 19% for k = 1), and in 62.5% of them remove = add − 1. | Buy doubling is not mirrored by client events → **H1 in the order pipeline** (not a double-firing device); add-remove-add → **H2** for add/remove |
+| g. Search default query | The default code produces 43% of all extra search rows; its triples repeat 65% of the time vs 33% for other queries. | H2 (repeated empty/landing searches) |
+| h. dup features | Univariate AUC (dev): dup_all_n 0.607, dup_search_n 0.590, dup_buy_share 0.584, mostly a volume proxy. **CV: base4 + 13 dup features = 0.77244 vs 0.77257 (Δ −0.00013**, folds −0.0004…+0.0002). | The dup features add nothing; the dup family is not used |
+
+**Conclusion.** Buy repeats are dominantly a logging artifact (H1): episodic month-end spikes, whole baskets doubled, rising with price, not mirrored by add events. **The 11-04 … 11-08 spike sits right before T0**, so raw buy counts in the most important short windows are inflated by the artifact. Add/remove/search repeats look like real behaviour (H2). Expected decision (still confirmed by CV per family): **buy → dedup**; add/remove/search → raw (or both if CV says so).
+
+## Query / name codes (product quantization), `notebooks/03_pq_codes.py` → `reports/pq_codes.json`, `pq_01_hamming.png`
+- Each of the 16 positions uses all 256 codes, at ≈ 7.9–8.0 bits of entropy per position. This is typical of PQ codebooks; the numbers are indices, not magnitudes, so no means, cosine or k-means on them.
+- **Hamming similarity is meaningful within a codebook.** Same-category product pairs: on average 2.79 / 16 equal positions vs **0.065** for random pairs (chance = 16/256 = 0.0625). P(≥ 4 equal) = 28% vs 0.18%; per position 0.13–0.19 vs 0.004. Unchanged when the 0.56% constant codes are excluded.
+- Two different queries of the same user: 2.11 equal positions vs 0.067 random (P(≥ 4) 22% vs 0.2%). Users' searches are topically coherent.
+- **Query codes and name codes do NOT share a codebook.** A non-default search vs skus carted/bought by the same user on the same day: 0.0705 equal positions vs 0.0622 for random skus, i.e. chance level (P(≥ 4) 0.05% vs 0.02%). ⇒ No search ↔ product similarity features. Hamming features are used only within names (product taste coherence) and within queries (search coherence/repetition), plus categorical code statistics.
+
+## Phase 3 — Feature families (dev-only CV; Δ vs the accepted set at that time)
+Protocol per family: leakage test (stamp) → seed 42 run for each variant → accept if Δ ≥ 0.0005, confirmed on 3 seeds → otherwise reject. Borderline families (all-positive but < 0.0005) were also tested as a bundle. Logs: `experiments/log.csv` (`A_d_p3_*`, `B_d_p3_*`); details: `reports/experiments/{exp_id}.json`; state: `experiments/phase3_state.json`.
+
+| # | Family (features added) | Variant results, Δ OOF s42 | 3-seed Δ | Decision |
+|---|---|---|---|---|
+| – | dup (13) | −0.00013 (vs base4) | – | rejected (duplicate analysis, h) |
+| 1 | cart (49): open cart, add→buy conversion, LOO sku conversion, windows, price | raw +0.00009, dd +0.00004 | – | rejected |
+| 2 | **visit (57)**: windows 1–56, gaps, momentum, **LOO URL popularity / same-day buy & add rates** | +0.01046 | **+0.01048** (+0.01046/+0.01051/+0.01047) | **accepted** |
+| 3 | buy (101): windows, gaps/overdue, price, repeat skus | raw −0.00008, **dd +0.00016** | – | rejected |
+| 4 | act (122): windows, momentum, streaks, mix, decayed counts | raw +0.00018, **dd +0.00038** | dd +0.00026 | rejected (borderline) |
+| 5 | search (34): default query, repetition, LOO code popularity / same-day buy & add rate, Hamming coherence | **raw +0.00043**, dd +0.00036 | raw +0.00042 | rejected (borderline) |
+| 6 | **prod (31)**: category diversity/entropy, LOO category repurchase cycle & repeat rate, sku/category trend, name-code Hamming, 12-dim TF-IDF SVD | +0.00125 | **+0.00103** (+0.00125/+0.00113/+0.00072) | **accepted** |
+| 7 | btyd (3): own BG/NBD (P(alive), E[purchases 7/14 d]); a at its lower bound | −0.00026 | – | rejected |
+| B | hist (12): user historical 14-day rate, URL / query forward-purchase rates (LOO) | −0.00018 | – | rejected (Track B) |
+| B | histm (1): stacked snapshot LightGBM (6 cutoffs, base + visit) | −0.00008; hist + histm −0.00003 | – | rejected (Track B) |
+| – | bundle act_dd + search_raw | +0.00052 | **+0.00049** (+0.00052/+0.00022/+0.00072; fold std 0.00117 vs 0.00157) | rejected *just* below the rule; **human may override**; retest after tuning |
+| – | bundle act_dd + search_raw + buy_dd + cart_raw | +0.00053 (331 features) | – | rejected |
+
+**Raw vs dedup** (decided after the duplicate analysis): buy dd > raw (+0.00024) and act dd > raw (+0.00020), both consistent with H1 for buy repeats; search raw > dd (+0.00007, H2); cart ≈. The accepted set uses base (has both raw and dd totals) and prod (dd tables).
+
+**URL statistics check (visit):** the whole visit gain comes from the 15 URL-level LOO features (without them: +0.0001; only them: +0.0101). Because the event population is label-selected (downsampled train negatives), `notebooks/04_selection_check.py` (diagnostic only, uses membership) recomputed them from different populations: all 0.78303; test-only (not label-selected) 0.78213; train-only 0.78295; random 200k train users (size-matched) 0.78260. The gain is behavioural; at most ≈ 0.0005 could come from the sample design (test-only vs size-matched train: 0.00047, within noise). The production definition (all users, rule 5) is kept.
+
+**hist redundancy:** hist_model_score alone has dev AUC 0.7765, but Spearman 0.944 with the Track A OOF score; hist_user_rate 0.61, hist_url_max_w28 0.65 (32% coverage). They duplicate what Track A already captures.
+
+### Leave-one-family-out ablation on the final set (s42; reference 0.78427)
+| Removed | OOF without | Δ | with hist / no hist / inactive > 28 d / act Q1 |
+|---|---|---|---|
+| base | 0.77577 | −0.00851 | −0.0053 / −0.0134 / −0.0127 / −0.0102 |
+| visit | 0.77379 | **−0.01049** | −0.0021 / −0.0221 / −0.0195 / −0.0140 |
+| prod | 0.78303 | −0.00125 | −0.0022 / −0.0002 / −0.0022 / −0.0023 |
+
+### Final-set segment AUCs (A_d_p3_prod_3s, s42)
+with history 0.7585 · no history 0.8016 · cart-active 28 d 0.7629 · no-history cart users 0.8272 · visit-only 0.7590 · inactive > 28 d 0.7092 · activity quartiles Q1 (1 day) **0.6979** / Q2 0.7407 / Q3 0.7525 / Q4 0.7567. The weakest segments are users with a single active day and users inactive for > 28 days.
+
+### RQ1 / RQ2 (same LightGBM, dev CV s42; `reports/rq1_rq2.json`)
+| Question | Feature set | n | OOF AUC | with hist / no hist |
+|---|---|---|---|---|
+| RQ1 | purchase features only (base buy_* + buy_dd) | 56 | 0.65324 | 0.7091 / 0.4986 |
+| RQ1 | + browsing (visit), cart, search | 235 | **0.78365** (+0.130) | 0.7572 / 0.8020 |
+| RQ2 | all-period totals only (counts, no windows/recency/days) | 14 | 0.72372 | 0.7104 / 0.7144 |
+| RQ2 | + temporal summaries (windows, recency, active days, gaps, momentum, ratios; no URL stats) | 158 | **0.77309** (+0.049) | 0.7543 / 0.7804 |
+
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
 - Phase 2: no reweighting of classes (AUC is prevalence-invariant). π̂ = 0.058 is used only for reporting.
+- CatBoost (if used) computes ordered target statistics for categorical features inside each training fold. That is a modelling step, not a feature built from labels; the report will state it.
+- Never download or use the public Synerise / RecSys Challenge 2025 data (may contain the target period).
 - Folds fixed in `data/folds.parquet`; `src/cv.log_experiment` is append-only and refuses duplicate exp_ids.
 - Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans in AGENTS.md 0.1 need another machine or CPU fallbacks.
 
-## Next ideas (ranked, for Phase 3)
-1. `act_*` and `visit_*` families with all windows {1, 2, 3, 4, 7, 14, 28, 56, 140}: visit volume and recency are the strongest signals; add pre-11.11 momentum (last 2/4 days vs previous 28) and decayed counts.
-2. `cart_*`: open cart, add→buy conversion, and the "carted but never bought" pattern (cart/search signals reverse in the no-history segment).
-3. `buy_*`: gaps, overdue ratio vs the 14-day median gap, repeat-buyer features, price.
-4. Raw vs dedup decision per family by CV (keep the better one, or both if both add).
-5. Search (default-query flag, vectors) and product/category context; then `hist_*` for Track B.
-6. Segment to watch: users **with** purchase history currently have the lower within-segment AUC (0.755); the overdue/gap features target this segment.
+## Next ideas (ranked)
+1. Hyperparameter tuning of LightGBM on the final set (lower learning rate 0.02, more rounds, num_leaves / min_child_samples): best iterations are only ~110–200 at lr 0.05, so the model may be under-using the extra families. Then retest the borderline bundle (act_dd + search_raw, +0.00049) and the single families.
+2. Weak segments: single-active-day users (Q1, AUC 0.698) and users inactive > 28 days (0.709); targeted features from the URL / query code statistics (what the single visit was about).
+3. CatBoost / XGBoost on the final set, rank-average blend within Track A (Track B identical unless a hist feature helps after tuning).
+4. Final: `src/final.holdout_eval` once, then `src/final.fit_full_predict` on all labelled users for the submission.

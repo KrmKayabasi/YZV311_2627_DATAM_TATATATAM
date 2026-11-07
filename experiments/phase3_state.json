@@ -1,0 +1,77 @@
+{
+ "specs": [
+  [
+   "base",
+   null
+  ],
+  [
+   "visit",
+   null
+  ],
+  [
+   "prod",
+   null
+  ]
+ ],
+ "ref_s42": "A_d_p3_prod_3s",
+ "ref_3s": "A_d_p3_prod_3s",
+ "history": [
+  {
+   "family": "cart",
+   "rejected": "\u0394 +0.00009 (raw) / +0.00004 (dd) vs A_d_base4: below the 0.0005 noise threshold; open-cart features univariately weak"
+  },
+  {
+   "family": "visit",
+   "variant": null,
+   "exp_id": "A_d_p3_visit_3s",
+   "seed_mean": 0.7831190295992126,
+   "delta_seed_mean": 0.0104800564044224
+  },
+  {
+   "family": "buy",
+   "rejected": "raw \u0394 -0.00008, dd \u0394 +0.00016 vs A_d_p3_visit (below noise); dd > raw by 0.00024, consistent with the H1 duplicate finding"
+  },
+  {
+   "family": "act",
+   "rejected": "dd: s42 \u0394 +0.00038 (all 5 folds >0), 3-seed mean \u0394 +0.00026 (seeds +0.00038/+0.00008/+0.00033) vs visit; raw \u0394 +0.00018; below noise. Revisit after tuning."
+  },
+  {
+   "family": "search",
+   "rejected": "raw: s42 \u0394 +0.00043, 3-seed mean \u0394 +0.00042 (seeds +0.00043/+0.00063/+0.00019); dd s42 \u0394 +0.00036; below noise; raw > dd (H2). Candidate for the borderline bundle."
+  },
+  {
+   "family": "prod",
+   "variant": null,
+   "exp_id": "A_d_p3_prod_3s",
+   "seed_mean": 0.7841521793009201,
+   "delta_seed_mean": 0.0010331497017074254
+  },
+  {
+   "family": "btyd",
+   "rejected": "\u0394 -0.00026 vs A_d_p3_prod (s42); BG/NBD a parameter at its lower bound"
+  },
+  {
+   "family": "bundle(act_dd+search_raw)",
+   "rejected": "3-seed mean \u0394 +0.00049 (seeds +0.00052/+0.00022/+0.00072), fold std 0.00117 vs 0.00157; just below the 0.0005 rule -> rejected for now, first candidate to retest after tuning (human may override)"
+  }
+ ],
+ "drop": [],
+ "track_b": {
+  "specs_extra": [],
+  "rejected": [
+   {
+    "family": "hist",
+    "delta_s42": -0.00018
+   },
+   {
+    "family": "histm",
+    "delta_s42": -8e-05
+   },
+   {
+    "family": "hist+histm",
+    "delta_s42": -3e-05
+   }
+  ],
+  "note": "hist_model_score univariate AUC 0.7765 but Spearman 0.944 with the Track A OOF score: redundant. Track B = Track A."
+ }
+}

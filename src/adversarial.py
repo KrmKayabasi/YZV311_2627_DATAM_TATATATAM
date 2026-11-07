@@ -23,7 +23,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 from src.cv import load_folds
-from src.features import base
+from src.features import build as build_family
 from src.io import ROOT, load
 
 REP = ROOT / "reports"
@@ -99,7 +99,7 @@ def uni_adv(X0: np.ndarray, X1: np.ndarray, cols: list[str]) -> dict:
 
 def main(pi: float):
     folds = load_folds()
-    feats = base.build()
+    feats = build_family("base")
     cols = [c for c in feats.columns if c != "uid"]
     out = {"pi_used_for_null": pi}
 

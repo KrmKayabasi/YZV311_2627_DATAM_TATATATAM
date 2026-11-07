@@ -17,7 +17,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.cv import SEEDS, load_folds, log_experiment, run_cv, run_holdout
-from src.features import base
+from src.features import build as build_family
 from src.io import CFG, ROOT, load
 from src.report_metrics import em_prior, report
 
@@ -26,7 +26,7 @@ MODELS = CFG["paths"]["models"]
 
 
 def matrices():
-    feats = base.build()
+    feats = build_family("base")
     folds = load_folds()
     test_uids = load("users").filter(pl.col("in_test")).select("uid")
     tr = folds.join(feats, on="uid", how="left")

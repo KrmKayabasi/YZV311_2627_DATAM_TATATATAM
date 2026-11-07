@@ -27,7 +27,7 @@ Work autonomously but with discipline. Every decision is backed by an out-of-fol
 - **Time:** about 2 months remain until the competition closes. Prefer thorough, well-validated work over quick hacks.
 - **Submissions:** a daily limit exists but is not binding. Submissions may be used to compare the two tracks (Section 0.2) and to sanity-check CV. **The public LB is still only a sanity check; OOF AUC drives decisions.** Track the public-LB ↔ OOF correlation in `experiments/log.csv`.
 - **Compute:** no CUDA GPU. The machine is macOS, 10 CPU cores, 32 GB RAM. GBDTs (LightGBM/CatBoost/XGBoost) run on CPU. Neural models (Section 5.9) run with PyTorch MPS (move to a separate CUDA machine only if needed). There is no hard runtime limit; larger Optuna budgets and repeated CV are fine. Keep the feature pipeline cached and incremental.
-- **Libraries:** any open-source Python library; **no external data**.
+- **Libraries:** any open-source Python library; **no external data**. In particular, never download or use the public Synerise / RecSys Challenge 2025 dataset (it may contain the target period).
 - **Report:** a Markdown/PDF report plus a reproducible notebook (confirm the format with the human before writing the final report).
 
 ### 0.2 Two-track strategy (decided by the human)
@@ -99,10 +99,11 @@ Add a unit test (`tests/test_leakage.py`) that loads every feature family and ch
 ## 4. Phase 2 — Validation Design
 
 ### 4.1 Why stratified K-fold is correct here
-Train and test share the **same cutoff and the same time windows**, and differ only in **users**. So, unlike most churn problems, a **user-level stratified split mirrors the test set**. Use:
-- **Main CV:** `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` on train users → OOF predictions → **OOF ROC AUC** (plus mean ± std across folds).
-- **Stability:** for important decisions, repeat with 2–3 different seeds (repeated stratified K-fold). Differences smaller than about 0.0005 AUC are noise.
-- **Course holdout:** also report a fixed stratified 80/20 train/validation split (the course explicitly asks for a stratified split). The main development loop uses 5-fold CV.
+Train and test share the **same cutoff and the same time windows**, and differ only in **users**. So, unlike most churn problems, a **user-level stratified split mirrors the test set**. Fold assignments are fixed once in `data/folds.parquet` (`fold_s42`, `fold_s7`, `fold_s2024`, `holdout_val`); never regenerate them.
+- **Holdout (sealed):** the stratified 20% `holdout_val == True` users (the course's stratified train/validation split) are **never** used for tuning, feature selection or early stopping. They are scored **once, at the end** (`src/final.py`, which records every use in `experiments/holdout_used.json` and refuses a second scoring).
+- **Main CV:** 5-fold OOF ROC AUC on the **dev users only** (`holdout_val == False`, 80%) with the existing `fold_s*` assignments (their stratification within the dev subset is verified in PROJECT_STATE.md). Report mean ± std across folds.
+- **Early stopping:** on a stratified 10% inner split of each fold's training part; the outer fold only scores.
+- **Stability:** for important decisions, repeat with all 3 fold seeds. Differences smaller than about 0.0005 AUC are noise.
 
 ### 4.2 Downsampling and AUC
 - Negatives were downsampled to a 20% positive rate. If the downsampling was random, the class-conditional distributions are unchanged, so **AUC measured on train OOF is an unbiased estimate of test AUC**. Do **not** reweight or resample classes for training by default. Test `scale_pos_weight` only as an experiment.
@@ -147,16 +148,19 @@ All features are computed **as of T0** from historical events only, at one row p
 
 ### 5.4 Search (`search_*`)
 - Counts, distinct queries, active search days per window; recency of the last search.
-- Query vector features: mean of the user's query vectors (16 dims), the last query vector, and the dispersion (mean distance to the user's centroid).
-- Optional: k-means (k ≈ 20–50) on all query vectors → the user's histogram over query clusters in the last 28 days, plus a per-cluster historical purchase rate (`hist_` rule, 5.3 method).
-- Test whether query vectors and product `name` vectors share a space (cosine similarity of a search to skus later carted/bought in history). If they do, compute the similarity between recent searches and recently viewed/carted items.
+- **`query` and `name` are product-quantization codes:** each of the 16 numbers is a codebook index, not a magnitude. **Never** average them, take cosine/L2 distances or k-means them as numbers. Instead:
+  - repetition/diversity: distinct codes, repeats of the same query (same q_id), distinct values per position;
+  - position-match counts (Hamming similarity = number of equal positions) between codes;
+  - codes as categorical values (e.g., per-position code frequencies, LOO popularity of a full code or of a code at a position).
+  - First test that Hamming similarity is meaningful (same-category product pairs vs random pairs). Only use Hamming features if it is.
+- Test whether query codes and product `name` codes share a codebook (Hamming similarity of a search to skus carted/bought the same day vs random skus). If they do, compute search ↔ cart/buy Hamming similarities.
 
 ### 5.5 Product & category context (`prod_*`)
 - Category diversity of the user's carts/purchases; top-category share; SVD (8–16 components) of the user × category interaction matrix (counts from all event types, TF-IDF weighted).
 - **Category repurchase cycle** (global, historical): the median gap between repeated purchases in a category. Per user: the share of spend in fast-repurchase categories, and `days_since_last_buy_in_cat / cat_cycle` for the user's main category.
 - Sku/category **popularity trend**: global counts in the last 7 days vs the previous 28. Per user: the mean trend of the skus they recently viewed or carted.
 - Price-bucket statistics of carted vs bought items (does the user cart expensive items and buy cheap ones?).
-- Mean of the product `name` vectors of carted/bought skus (16 dims) — test it, then keep or drop.
+- Product `name` codes are PQ codes (see 5.4): no mean vectors. Use Hamming-based similarity between the user's carted/bought items (repetitiveness of taste) and categorical code statistics — only if the Hamming test in 5.4 passes.
 
 ### 5.6 Overall engagement (`act_*`)
 - Distinct active days (any event) per window; days since the first and last event; the longest current activity streak.
@@ -202,7 +206,8 @@ Using only historical data, build rolling cutoffs `c ∈ {2022-07-21, …, 2022-
 
 ### 6.3 Ensembling & final model
 - Seed-average 3–5 seeds per model. Blend LGBM + CatBoost + XGB by **rank averaging**, with weights fitted on OOF predictions (keep them simple).
-- Final test prediction: the average of the 5 fold models' predictions (or a retrain on all train users with the mean best iteration × 1.1). Pick whichever gives the better repeated-CV estimate (the fold average is the default).
+- Final evaluation: train the chosen configuration on all dev users and score the sealed holdout once (`src/final.holdout_eval`).
+- Final test prediction: **retrain the chosen configuration on all labelled users** (dev + holdout) with a fixed number of rounds (mean CV best iteration × 1.1), seed-averaged (`src/final.fit_full_predict`). Fold-model averages are used only for diagnostics (e.g., the EM prior).
 - Map the final blended ranks to [0, 1] (e.g., `rank / n`). AUC is unchanged by this transform.
 
 ### 6.4 Submission checks
@@ -278,7 +283,9 @@ Cache each feature family separately, so an experiment recomputes only what chan
 - Something would require external data, or would exceed compute or submission limits.
 
 ### 9.3 Never
+- Download or use the public Synerise / RecSys Challenge 2025 data (or any other copy of the source dataset) in any way. It may contain the target period.
 - Use labels or the target period to build features (Section 2).
+- Use the sealed holdout for anything except the single final scoring (4.1).
 - Tune on the leaderboard or overwrite earlier submissions or logs.
 - Report a score without saying how it was validated.
 

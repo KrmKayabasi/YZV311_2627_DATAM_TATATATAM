@@ -22,7 +22,8 @@ FOLDS_PATH = ROOT / "data" / "folds.parquet"
 LOG_PATH = CFG["paths"]["experiments"] / "log.csv"
 SEEDS = CFG["cv"]["seeds"]
 LOG_COLS = ["exp_id", "date", "track", "change", "n_features", "model", "cv", "oof_auc", "fold_std",
-            "fold_aucs", "oof_auc_seeds", "holdout_auc", "auc_with_hist", "auc_no_hist", "lb_auc", "notes"]
+            "fold_aucs", "oof_auc_seeds", "holdout_auc", "auc_with_hist", "auc_no_hist", "lb_auc",
+            "train_runtime_sec", "notes"]
 
 
 def make_folds(force: bool = False) -> pl.DataFrame:
@@ -49,7 +50,14 @@ def make_folds(force: bool = False) -> pl.DataFrame:
 
 
 def load_folds() -> pl.DataFrame:
+    """All labelled users (dev + holdout). Only src.final may touch holdout rows."""
     return pl.read_parquet(FOLDS_PATH)
+
+
+def dev_mask(folds: pl.DataFrame) -> pl.Series:
+    """Development users = holdout_val == False. ALL CV, feature selection, tuning and early
+    stopping happen on these users only, with the existing fold_s* assignments."""
+    return ~folds["holdout_val"]
 
 
 # ---------------------------------------------------------------- CV runner
@@ -83,6 +91,25 @@ def run_holdout(X, y, holdout_val: np.ndarray, fit_predict: FitPredict) -> dict:
 
 
 # ---------------------------------------------------------------- log
+def update_lb(exp_id: str, lb_auc: float) -> None:
+    """Fill lb_auc of an existing row (the only in-place edit the log allows; AGENTS 6.4).
+    Refuses to change an lb_auc that is already set."""
+    with open(LOG_PATH) as f:
+        rows = list(csv.DictReader(f))
+    hit = [r for r in rows if r["exp_id"] == exp_id]
+    if len(hit) != 1:
+        raise KeyError(f"{exp_id}: {len(hit)} rows")
+    if hit[0]["lb_auc"] not in ("", None):
+        raise ValueError(f"{exp_id} already has lb_auc={hit[0]['lb_auc']}")
+    hit[0]["lb_auc"] = f"{lb_auc:.5f}"
+    tmp = LOG_PATH.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=LOG_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(LOG_PATH)
+
+
 def log_experiment(row: dict) -> None:
     """Append-only. Refuses to overwrite an existing exp_id."""
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)

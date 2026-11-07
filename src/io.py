@@ -171,3 +171,39 @@ def load(name: str, lazy: bool = False) -> pl.DataFrame | pl.LazyFrame:
         from src.clean import assert_before_t0
         assert_before_t0(df, name)
     return df
+
+
+class Source:
+    """The ONLY way feature families read data.
+
+    Every event table is filtered to ``date < cutoff`` and ``dbt`` is recomputed relative to
+    the cutoff (dbt = 1 is the day before the cutoff). With the default cutoff = T0 this is the
+    production view; an earlier cutoff gives the historical snapshot used by Track B, using
+    exactly the same feature code. ``interim`` can point to another directory (leakage tests).
+    """
+
+    def __init__(self, cutoff: date = T0, interim: Path = INTERIM):
+        assert cutoff <= T0, "cutoff after T0 is never allowed"
+        self.cutoff = cutoff
+        self.interim = Path(interim)
+        self.dropped: dict[str, int] = {}
+        self._cache: dict[str, pl.DataFrame] = {}
+
+    def load(self, name: str) -> pl.DataFrame:
+        if name in self._cache:
+            return self._cache[name]
+        df = pl.read_parquet(self.interim / f"{name}.parquet")
+        if "date" in df.columns:
+            n = df.height
+            df = df.filter(pl.col("date").is_not_null() & (pl.col("date") < self.cutoff))
+            self.dropped[name] = n - df.height
+            df = df.with_columns((pl.lit(self.cutoff) - pl.col("date")).dt.total_days().cast(pl.Int16).alias("dbt"))
+            mx = df["date"].max()
+            assert mx is None or mx < self.cutoff, f"{name}: max(date)={mx} >= cutoff {self.cutoff}"
+        self._cache[name] = df
+        return df
+
+    def users(self) -> pl.DataFrame:
+        """Train ∪ test users (uid only). Membership flags are deliberately NOT exposed."""
+        u = self.load("users")
+        return u.filter(pl.col("in_train") | pl.col("in_test")).select("uid").sort("uid")
