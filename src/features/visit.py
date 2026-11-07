@@ -44,19 +44,7 @@ def compute(src: Source, variant=None) -> pl.DataFrame:
     gaps = gap_stats(day.select("uid", "dbt"), P)
 
     # --- URL statistics (LOO)
-    pairs = v.group_by("uid", "url").agg(pl.col("dbt").min().alias("last"), pl.len().alias("vd"),
-                                         pl.col("cnt").sum().alias("c"))
-    pop = loo_count(pairs, "url", "pop")
-    buy_days = src.load("buy_dd").select("uid", "date").unique().with_columns(pl.lit(1).alias("b"))
-    add_days = src.load("add_dd").select("uid", "date").unique().with_columns(pl.lit(1).alias("a"))
-    vd = (v.select("uid", "url", "date").join(buy_days, on=["uid", "date"], how="left")
-          .join(add_days, on=["uid", "date"], how="left")
-          .group_by("uid", "url").agg(pl.len().alias("n"), pl.col("b").sum().alias("kb"), pl.col("a").sum().alias("ka")))
-    rb = loo_rate(vd, "url", "kb", "n", "buyday", m=20.0)
-    ra = loo_rate(vd, "url", "ka", "n", "addday", m=20.0)
-    pu = (pairs.join(pop, on=["uid", "url"]).join(rb.select("uid", "url", "buyday"), on=["uid", "url"])
-          .join(ra.select("uid", "url", "addday"), on=["uid", "url"]).sort("uid", "url")
-          .with_columns(pl.col("pop").log1p().alias("lpop")))
+    pu = url_rates(src)
     r7 = pl.col("last") <= 7
     urlf = pu.group_by("uid").agg(
         pl.col("lpop").mean().alias(f"{P}_url_lpop_mean"),
@@ -78,3 +66,22 @@ def compute(src: Source, variant=None) -> pl.DataFrame:
     )
     zero = [c for c in win.columns if c != "uid"]
     return finish(users, [win, inten, gaps, urlf], zero_fill=zero)
+
+
+def url_rates(src: Source) -> pl.DataFrame:
+    """Per (uid, url): last visit dbt, visit-days, page count, and the url's LOO statistics
+    (pop = # other visitors, buyday / addday = smoothed same-day buy / add rate of other users)."""
+    v = src.load("visit")
+    pairs = v.group_by("uid", "url").agg(pl.col("dbt").min().alias("last"), pl.len().alias("vd"),
+                                         pl.col("cnt").sum().alias("c"))
+    pop = loo_count(pairs, "url", "pop")
+    buy_days = src.load("buy_dd").select("uid", "date").unique().with_columns(pl.lit(1).alias("b"))
+    add_days = src.load("add_dd").select("uid", "date").unique().with_columns(pl.lit(1).alias("a"))
+    vd = (v.select("uid", "url", "date").join(buy_days, on=["uid", "date"], how="left")
+          .join(add_days, on=["uid", "date"], how="left")
+          .group_by("uid", "url").agg(pl.len().alias("n"), pl.col("b").sum().alias("kb"), pl.col("a").sum().alias("ka")))
+    rb = loo_rate(vd, "url", "kb", "n", "buyday", m=20.0)
+    ra = loo_rate(vd, "url", "ka", "n", "addday", m=20.0)
+    return (pairs.join(pop, on=["uid", "url"]).join(rb.select("uid", "url", "buyday"), on=["uid", "url"])
+            .join(ra.select("uid", "url", "addday"), on=["uid", "url"]).sort("uid", "url")
+            .with_columns(pl.col("pop").log1p().alias("lpop")))

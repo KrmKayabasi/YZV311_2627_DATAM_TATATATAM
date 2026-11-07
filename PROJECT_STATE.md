@@ -246,6 +246,8 @@ Protocol per family: leakage test (stamp) → seed 42 run for each variant → a
 | – | bundle act_dd + search_raw | +0.00052 | **+0.00049** (+0.00052/+0.00022/+0.00072; fold std 0.00117 vs 0.00157) | rejected *just* below the rule; **human may override**; retest after tuning |
 | – | bundle act_dd + search_raw + buy_dd + cart_raw | +0.00053 (331 features) | – | rejected |
 
+> **Report note (btyd):** the rejection may reflect a poor BG/NBD fit rather than the absence of signal. The MLE drove the dropout parameter a to its lower bound (1.0001), where the conditional expectation (factor (a+b+x−1)/(a−1)) becomes unstable; exp7/exp14 reach 3.0/5.9 for some users. No fix is planned (the purchase-recency information is already carried by base/prod), but the report should state that BG/NBD was not converged at an interior optimum.
+
 **Raw vs dedup** (decided after the duplicate analysis): buy dd > raw (+0.00024) and act dd > raw (+0.00020), both consistent with H1 for buy repeats; search raw > dd (+0.00007, H2); cart ≈. The accepted set uses base (has both raw and dd totals) and prod (dd tables).
 
 **URL statistics check (visit):** the whole visit gain comes from the 15 URL-level LOO features (without them: +0.0001; only them: +0.0101). Because the event population is label-selected (downsampled train negatives), `notebooks/04_selection_check.py` (diagnostic only, uses membership) recomputed them from different populations: all 0.78303; test-only (not label-selected) 0.78213; train-only 0.78295; random 200k train users (size-matched) 0.78260. The gain is behavioural; at most ≈ 0.0005 could come from the sample design (test-only vs size-matched train: 0.00047, within noise). The production definition (all users, rule 5) is kept.

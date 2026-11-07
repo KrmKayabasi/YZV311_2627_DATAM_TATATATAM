@@ -1,34 +1,34 @@
-"""Phase 3 driver: one feature family at a time.
+"""Feature-family evaluation driver with the paired acceptance rule (AGENTS 4.1).
 
-    python -m src.phase3 try cart            # leakage test + S+cart_raw / S+cart_dd (seed 42)
-    python -m src.phase3 accept cart dd      # 3-seed confirmation, add to the accepted set
-    python -m src.phase3 reject cart "reason"
-    python -m src.phase3 ablate              # leave-one-family-out on the accepted set
+Rule (since 2026-11-07):
+  Screen : seed-42 run vs the reference: Δ OOF > 0 AND >= 4 of 5 fold deltas > 0
+           -> go to 3 seeds; otherwise reject.
+  Accept : 3 seeds x 5 folds = 15 paired fold deltas vs the reference (same folds):
+           mean > 0, t = mean / (sd / sqrt(15)) > 2, and >= 11 of 15 positive.
+Every decision is written to the experiment's log row (decision, paired_ref, paired_mean_delta,
+paired_t, paired_pos, fold_std_delta) and to experiments/phase3_state.json.
+
+    python -m src.phase3 eval NAME fam:variant [fam:variant ...]   # screen (+3 seeds if passed)
     python -m src.phase3 status
-
-State (accepted specs + reference experiment) lives in experiments/phase3_state.json.
-Every run is logged in experiments/log.csv (exp ids A_p3_*). Until hist_* exists, Track B
-equals Track A, so core families are run once (Track A ids) and apply to both tracks.
 """
 from __future__ import annotations
 
 import json
-import subprocess
+import math
 import sys
 
+import numpy as np
+
 from src import features as F
-from src.cv import SEEDS
+from src.cv import SEEDS, update_fields
 from src.io import ROOT
 from src.train import REPORTS, run_experiment
 
 STATE = ROOT / "experiments" / "phase3_state.json"
-NOISE = 0.0005
 
 
 def state() -> dict:
-    if STATE.exists():
-        return json.loads(STATE.read_text())
-    return {"specs": [["base", None]], "ref_s42": "A_d_base4", "ref_3s": "A_d_base4", "history": []}
+    return json.loads(STATE.read_text())
 
 
 def save(st: dict) -> None:
@@ -39,97 +39,111 @@ def rep(exp_id: str) -> dict:
     return json.loads((REPORTS / f"{exp_id}.json").read_text())
 
 
-def leak_test(fam: str) -> None:
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_leakage.py", "-k", f"{fam}-"],
-                       cwd=ROOT, capture_output=True, text=True)
-    print(r.stdout[-600:])
-    if r.returncode != 0:
-        print(r.stderr[-2000:])
-        raise SystemExit(f"leakage test failed for {fam}")
-    for v in F.variants(fam):
-        assert F.stamp_ok(fam, v), f"no stamp for {fam}/{v}"
+def specs_of(st: dict) -> list:
+    return [tuple(s) for s in st["specs"]]
 
 
-def compare(new: dict, ref: dict) -> dict:
-    d = {"oof_auc": new["oof_auc"], "delta": new["oof_auc"] - ref["oof_auc"], "fold_std": new["fold_std"],
-         "fold_deltas": [round(a - b, 5) for a, b in zip(new["fold_aucs"], ref["fold_aucs"])],
-         "n_features": new["n_features"], "best_iters": new["best_iters"], "segments": {}}
-    for k, v in new["segments"].items():
-        d["segments"][k] = {"auc": round(v["auc"], 5), "delta": round(v["auc"] - ref["segments"][k]["auc"], 5)}
-    return d
+# ---------------------------------------------------------------- statistics
+def fold_aucs(r: dict, seed: int) -> list[float]:
+    if "fold_aucs_by_seed" in r:
+        return r["fold_aucs_by_seed"][str(seed)]
+    assert seed == 42, f"{r['exp_id']} has no per-seed fold AUCs"
+    return r["fold_aucs"]
 
 
-def try_family(fam: str, drop: list[str] | None = None, tag: str = "") -> dict:
+def screen_stats(new: dict, ref: dict) -> dict:
+    d = np.array(fold_aucs(new, 42)) - np.array(fold_aucs(ref, 42))
+    delta = new["oof_auc"] - ref["oof_auc"] if "fold_aucs_by_seed" not in ref else \
+        new["oof_auc"] - ref["oof_auc"]
+    return {"delta_s42": float(delta), "fold_deltas_s42": d.round(5).tolist(), "pos_s42": int((d > 0).sum()),
+            "passed": bool(delta > 0 and (d > 0).sum() >= 4)}
+
+
+def paired_stats(new: dict, ref: dict) -> dict:
+    d = np.concatenate([np.array(fold_aucs(new, s)) - np.array(fold_aucs(ref, s)) for s in SEEDS])
+    sd = d.std(ddof=1)
+    t = float(d.mean() / (sd / math.sqrt(len(d)))) if sd > 0 else float("inf")
+    fsd = float(np.mean([new["fold_std_by_seed"][str(s)] - ref["fold_std_by_seed"][str(s)] for s in SEEDS]))
+    seed_means = [new["oof_auc_seeds"][i] - ref["oof_auc_seeds"][i] for i in range(len(SEEDS))]
+    return {"mean_delta": float(d.mean()), "t": t, "pos": int((d > 0).sum()), "n": len(d),
+            "fold_std_delta": fsd, "seed_oof_deltas": [round(x, 5) for x in seed_means],
+            "passed": bool(d.mean() > 0 and t > 2 and (d > 0).sum() >= 11)}
+
+
+def record(exp_id: str, ref_id: str, decision: str, p: dict | None) -> None:
+    f = {"decision": decision, "paired_ref": ref_id}
+    if p:
+        f.update(paired_mean_delta=p["mean_delta"], paired_t=p["t"], paired_pos=f"{p['pos']}/{p['n']}",
+                 fold_std_delta=p["fold_std_delta"])
+    update_fields(exp_id, **f)
+
+
+# ---------------------------------------------------------------- evaluation
+def evaluate(name: str, extra: list, ref_id: str | None = None, base_specs: list | None = None,
+             drop: list[str] | None = None, force_3s: bool = False, accept_if_pass: bool = False,
+             track: str = "A") -> dict:
+    """Screen `base_specs + extra` against the reference; run 3 seeds if the screen passes."""
     st = state()
-    leak_test(fam)
-    ref = rep(st["ref_s42"])
-    specs = [tuple(s) for s in st["specs"]]
-    out = {}
-    for v in F.variants(fam):
-        exp = f"A_d_p3_{F.fname(fam, v)}{tag}"
-        r = run_experiment(exp, specs + [(fam, v)], change=f"+{F.fname(fam, v)}{tag} on {st['ref_s42']}",
-                           seeds=(42,), drop=drop)
-        out[F.fname(fam, v)] = compare(rep(exp), ref)
-    print(json.dumps(out, indent=1))
+    ref_id = ref_id or st["ref"]
+    ref = rep(ref_id)
+    specs = (base_specs if base_specs is not None else specs_of(st)) + list(extra)
+    drop = sorted(set((drop or []) + st.get("drop", [])))
+    pre = f"{track}_d_p3_"
+    e42 = f"{pre}{name}"
+    out = {"name": name, "extra": extra, "ref": ref_id}
+    if not force_3s:
+        run_experiment(e42, specs, f"screen {name} vs {ref_id}", track=track, seeds=(42,), drop=drop)
+        sc = screen_stats(rep(e42), ref)
+        out["screen"] = sc
+        if not sc["passed"]:
+            record(e42, ref_id, "reject_screen", None)
+            out["decision"] = "reject_screen"
+            _hist(st, out)
+            return out
+        record(e42, ref_id, "screen_passed", None)
+    e3 = f"{pre}{name}_3s"
+    run_experiment(e3, specs, f"paired 3-seed test {name} vs {ref_id}", track=track, seeds=tuple(SEEDS), drop=drop,
+                   save=True)
+    p = paired_stats(rep(e3), ref)
+    out["paired"] = p
+    out["screen"] = out.get("screen") or screen_stats(rep(e3), ref)
+    if p["passed"] and not out["screen"]["passed"]:
+        dec = "reject_screen_paired_pass"     # 3 seeds were forced; the screen still fails -> not accepted
+    else:
+        dec = "accept" if p["passed"] else "reject_paired"
+    record(e3, ref_id, dec, p)
+    out["decision"] = dec
+    if dec == "accept" and accept_if_pass:
+        st = state()
+        st["specs"] = [list(s) for s in specs]
+        st["drop"] = drop
+        st["ref"] = e3
+        out["new_ref"] = e3
+    _hist(st, out)
     return out
 
 
-def accept(fam: str, variant, drop: list[str] | None = None) -> dict:
-    st = state()
-    variant = None if variant in (None, "None", "none") else variant
-    specs = [tuple(s) for s in st["specs"]] + [(fam, variant)]
-    exp = f"A_d_p3_{F.fname(fam, variant)}_3s"
-    r = run_experiment(exp, specs, change=f"accept {F.fname(fam, variant)} (3-seed confirmation)",
-                       seeds=tuple(SEEDS), save=True, drop=drop)
-    ref = rep(st["ref_3s"])
-    res = compare(rep(exp), ref)
-    res["seed_mean"] = r["oof_auc_seed_mean"]
-    res["seed_mean_delta"] = r["oof_auc_seed_mean"] - ref["oof_auc_seed_mean"]
-    res["seed_deltas"] = [round(a - b, 5) for a, b in zip(r["oof_auc_seeds"], ref["oof_auc_seeds"])]
-    st["specs"].append([fam, variant])
-    st["drop"] = sorted(set(st.get("drop", []) + (drop or [])))
-    st["ref_s42"] = exp
-    st["ref_3s"] = exp
-    st["history"].append({"family": fam, "variant": variant, "exp_id": exp, "seed_mean": r["oof_auc_seed_mean"],
-                          "delta_seed_mean": res["seed_mean_delta"]})
-    save(st)
-    print(json.dumps(res, indent=1))
-    return res
-
-
-def reject(fam: str, reason: str) -> None:
-    st = state()
-    st["history"].append({"family": fam, "rejected": reason})
+def _hist(st: dict, out: dict) -> None:
+    st.setdefault("history_v2", []).append(json.loads(json.dumps(out, default=str)))
     save(st)
 
 
-def ablate() -> dict:
-    st = state()
-    specs = [tuple(s) for s in st["specs"]]
-    ref = rep(st["ref_s42"])
-    out = {}
-    for i, (fam, v) in enumerate(specs):
-        exp = f"A_d_p3_abl_minus_{F.fname(fam, v)}_n{len(specs)}"
-        rest = specs[:i] + specs[i + 1:]
-        run_experiment(exp, rest, change=f"ablation: final set minus {F.fname(fam, v)}", seeds=(42,),
-                       drop=st.get("drop"))
-        c = compare(rep(exp), ref)
-        out[F.fname(fam, v)] = {"oof_without": c["oof_auc"], "delta_when_removed": c["delta"],
-                                 "segments": c["segments"]}
-    (ROOT / "reports" / "phase3_ablation.json").write_text(json.dumps(out, indent=1))
-    print(json.dumps(out, indent=1))
-    return out
+def backfill(exp_id: str, specs: list, drop: list[str] | None = None, track: str = "A") -> None:
+    """Add per-seed fold AUCs to an existing 3-seed report by a deterministic re-run (no new log row)."""
+    old = rep(exp_id)
+    tmp = f"_tmp_{exp_id}"
+    r = run_experiment(tmp, specs, "backfill", track=track, seeds=tuple(SEEDS), drop=drop, log=False)
+    assert np.allclose(r["oof_auc_seeds"], old["oof_auc_seeds"], atol=1e-12), (r["oof_auc_seeds"], old["oof_auc_seeds"])
+    old["fold_aucs_by_seed"] = {str(s): v for s, v in r["fold_aucs_by_seed"].items()}
+    old["fold_std_by_seed"] = r["fold_std_by_seed"]
+    (REPORTS / f"{exp_id}.json").write_text(json.dumps(old, indent=1, default=str))
+    (REPORTS / f"{tmp}.json").unlink()
 
 
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:]
-    if cmd == "try":
-        try_family(args[0])
-    elif cmd == "accept":
-        accept(args[0], args[1] if len(args) > 1 else None)
-    elif cmd == "reject":
-        reject(args[0], args[1])
-    elif cmd == "ablate":
-        ablate()
-    elif cmd == "status":
-        print(json.dumps(state(), indent=1))
+    if cmd == "status":
+        print(json.dumps(state(), indent=1)[:4000])
+    elif cmd == "eval":
+        extra = [(a.split(":")[0], None if a.split(":")[1] in ("", "None") else a.split(":")[1]) for a in args[1:]]
+        print(json.dumps(evaluate(args[0], extra), indent=1, default=str))

@@ -23,7 +23,8 @@ LOG_PATH = CFG["paths"]["experiments"] / "log.csv"
 SEEDS = CFG["cv"]["seeds"]
 LOG_COLS = ["exp_id", "date", "track", "change", "n_features", "model", "cv", "oof_auc", "fold_std",
             "fold_aucs", "oof_auc_seeds", "holdout_auc", "auc_with_hist", "auc_no_hist", "lb_auc",
-            "train_runtime_sec", "notes"]
+            "train_runtime_sec", "decision", "paired_ref", "paired_mean_delta", "paired_t", "paired_pos",
+            "fold_std_delta", "notes"]
 
 
 def make_folds(force: bool = False) -> pl.DataFrame:
@@ -102,6 +103,25 @@ def update_lb(exp_id: str, lb_auc: float) -> None:
     if hit[0]["lb_auc"] not in ("", None):
         raise ValueError(f"{exp_id} already has lb_auc={hit[0]['lb_auc']}")
     hit[0]["lb_auc"] = f"{lb_auc:.5f}"
+    tmp = LOG_PATH.with_suffix(".tmp")
+    with open(tmp, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=LOG_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(LOG_PATH)
+
+
+def update_fields(exp_id: str, **fields) -> None:
+    """Fill EMPTY fields of an existing row (decision bookkeeping). Never overwrites a value."""
+    with open(LOG_PATH) as f:
+        rows = list(csv.DictReader(f))
+    hit = [r for r in rows if r["exp_id"] == exp_id]
+    if len(hit) != 1:
+        raise KeyError(f"{exp_id}: {len(hit)} rows")
+    for k, v in fields.items():
+        if hit[0].get(k) not in ("", None):
+            raise ValueError(f"{exp_id}.{k} already set to {hit[0][k]}")
+        hit[0][k] = v if isinstance(v, str) else f"{v:.6g}" if isinstance(v, float) else str(v)
     tmp = LOG_PATH.with_suffix(".tmp")
     with open(tmp, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=LOG_COLS)

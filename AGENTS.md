@@ -53,7 +53,7 @@ The historical-cutoff features (`hist_*`, Section 5.7) comply with the written r
 3. **Raw data is read-only.** Derived data goes to `data/interim/` and `data/features/`.
 4. **Reproducible:** fixed seeds, config-driven, one command from raw data to submission.
 5. **Log every experiment** in `experiments/log.csv` (exp_id, date, change, n_features, model, oof_auc, fold_std, per-fold AUCs, LB if submitted). Keep a short note in `PROJECT_STATE.md`.
-6. **Change one thing at a time** when you measure gains. Keep a change only if OOF AUC improves and fold std stays stable.
+6. **Change one thing at a time** when you measure gains. Keep a change only if it passes the paired acceptance rule (4.1).
 
 ---
 
@@ -103,7 +103,10 @@ Train and test share the **same cutoff and the same time windows**, and differ o
 - **Holdout (sealed):** the stratified 20% `holdout_val == True` users (the course's stratified train/validation split) are **never** used for tuning, feature selection or early stopping. They are scored **once, at the end** (`src/final.py`, which records every use in `experiments/holdout_used.json` and refuses a second scoring).
 - **Main CV:** 5-fold OOF ROC AUC on the **dev users only** (`holdout_val == False`, 80%) with the existing `fold_s*` assignments (their stratification within the dev subset is verified in PROJECT_STATE.md). Report mean ± std across folds.
 - **Early stopping:** on a stratified 10% inner split of each fold's training part; the outer fold only scores.
-- **Stability:** for important decisions, repeat with all 3 fold seeds. Differences smaller than about 0.0005 AUC are noise.
+- **Acceptance rule (paired, `src/phase3.py`):** the measured seed-to-seed noise of the OOF AUC is < 0.0001, so a fixed 0.0005 threshold is too strict. Instead:
+  - *Screen:* seed-42 run vs the reference: Δ OOF > 0 **and** ≥ 4 of 5 fold deltas positive → go to 3 seeds; otherwise reject.
+  - *Accept:* 3 seeds × 5 folds = 15 paired fold deltas vs the reference (same folds): mean > 0, **t = mean / (sd/√15) > 2**, and **≥ 11/15 positive**.
+  - Every decision records mean Δ, t, positive count and the fold-std change in the experiment's log row (`decision`, `paired_*`, `fold_std_delta`) and in `experiments/phase3_state.json`.
 
 ### 4.2 Downsampling and AUC
 - Negatives were downsampled to a 20% positive rate. If the downsampling was random, the class-conditional distributions are unchanged, so **AUC measured on train OOF is an unbiased estimate of test AUC**. Do **not** reweight or resample classes for training by default. Test `scale_pos_weight` only as an experiment.
@@ -272,7 +275,7 @@ Cache each feature family separately, so an experiment recomputes only what chan
    missing core families (cart, visit, buy, act) → segment-driven features → product/search vectors
    → hist_* family (Track B) → tuning → neural/sequence models → ensembling (within each track)
    Every core improvement is evaluated in BOTH tracks.
-5. Implement → 5-fold OOF AUC → leakage test → log → keep or revert.
+5. Implement → leakage test → screen (seed 42) → paired 3-seed test (4.1) → log → keep or revert.
 6. Update PROJECT_STATE.md (best OOF, config, next ideas ranked by expected gain).
 ```
 

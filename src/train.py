@@ -116,7 +116,9 @@ def run_experiment(exp_id: str, specs: list[Spec], change: str, track: str | Non
     gain = np.mean([i["gain"] for i in r0["infos"]], axis=0)
     gain = gain / gain.sum()
     res = {"exp_id": exp_id, "oof_auc": r0["oof_auc"], "fold_std": r0["fold_std"], "fold_aucs": r0["fold_aucs"],
-           "oof_auc_seeds": [runs[s]["oof_auc"] for s in seeds], "oof_auc_seed_mean": float(np.mean([runs[s]["oof_auc"] for s in seeds])),
+           "oof_auc_seeds": [runs[s]["oof_auc"] for s in seeds],
+           "fold_aucs_by_seed": {str(s): runs[s]["fold_aucs"] for s in seeds},
+           "fold_std_by_seed": {str(s): runs[s]["fold_std"] for s in seeds}, "oof_auc_seed_mean": float(np.mean([runs[s]["oof_auc"] for s in seeds])),
            "best_iters": [i["best_iter"] for i in r0["infos"]], "segments": seg, "n_features": len(cols),
            "top_gain": sorted(zip(cols, gain.round(5).tolist()), key=lambda t: -t[1])[:30],
            "specs": specs, "params": {**LGB_PARAMS, **(params or {})}, "test_mean": float(test_pred.mean()),
