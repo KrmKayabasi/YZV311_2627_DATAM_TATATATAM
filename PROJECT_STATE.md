@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last update: 2026-11-07. Phases 1–2 done; Phase 3 feature families done (waiting for the human before tuning / Phase 4)._
+_Last update: 2026-11-07. Phases 1–3 and Phase 3b (stages A–B) done. Waiting for LB scores and the human's go-ahead for stage C (tuning, model diversity, blend)._
 
 ## Status
 | Phase | State |
@@ -8,6 +8,7 @@ _Last update: 2026-11-07. Phases 1–2 done; Phase 3 feature families done (wait
 | 1. Setup, labels, EDA | **done** (`src/io.py`, `src/labels.py`, `src/clean.py`, `notebooks/01_eda.py`) |
 | 2. Validation design + baselines | **done** (`src/cv.py`, `src/features/base.py`, `src/baselines.py`, `src/adversarial.py`, `src/report_metrics.py`) |
 | 3. Feature families | **done**: all families built, leakage-tested, evaluated; see "Phase 3" below |
+| 3b. Paired rule, total contribution, promo, cluster | **done** (no new family accepted) |
 | 4–5 | not started |
 
 **Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
@@ -367,6 +368,27 @@ Both families passed the leakage test (promo; cluster k100 and k300). All candid
 - **Interpretation:** the stable cluster-level statistics (split-half 0.93 vs 0.09 for rare urls) do not add to the id-level URL statistics already in the model; trees seem to obtain the same "high-intent page" signal from the url-level maxima. Promo exposure is largely a function of recency (the last spike period is 11-04…11-06), which the model already has.
 - **Common pattern:** every addition on top of base + visit + prod is slightly negative on seed 42 with the current LightGBM (lr 0.05, best iterations ≈ 110–200). Whether this is saturation or under-capacity is the first question for C1 (tuning), after which the rejected families (incl. search_raw, borderline) should be re-screened.
 
+## B3 — final set after Phase 3b (`reports/b3_lofo_rq.json`)
+**The accepted set is unchanged:** base + visit + prod = `A_d_p3_prod_3s` (139 features; dev OOF s42 0.78427, 3-seed mean 0.78415; submission `submissions/A_d_p3_prod_3s_oof0.78427.csv`). Track B = Track A. Re-running the identical configuration is deterministic, so no new run or file was needed.
+
+### Leave-one-family-out, 3 seeds (paired vs the reference)
+| Removed family | n left | 3-seed mean | Δ | t | pos | Δ with hist | Δ no hist | Δ inactive > 28 d | Δ act Q1 |
+|---|---|---|---|---|---|---|---|---|---|
+| visit | 82 | 0.77373 | **−0.01042** | −40.9 | 0/15 | −0.0021 | −0.0221 | −0.0195 | −0.0140 |
+| base | 88 | 0.77583 | −0.00833 | −36.2 | 0/15 | −0.0053 | −0.0134 | −0.0127 | −0.0101 |
+| prod | 108 | 0.78312 | −0.00103 | −6.6 | 0/15 | −0.0022 | −0.0002 | −0.0022 | −0.0023 |
+
+### RQ1 / RQ2 on the current set (3 seeds; same LightGBM and folds)
+| Question | Feature set (subset of base + visit + prod) | n | 3-seed mean | Δ vs full set |
+|---|---|---|---|---|
+| RQ1 | purchase-derived columns only (base buy_*, has_purchase_history, 9 purchase-only prod features) | 21 | 0.65461 | −0.12955 |
+| RQ1 | + browsing, cart, search (= full set) | 139 | **0.78415** | – |
+| RQ2 | all-period totals only (14 base totals + p_cats) | 15 | 0.72581 | −0.05834 |
+| RQ2 | + temporal summaries (base + visit without URL statistics: windows, recency, active days, gaps, momentum) | 93 | 0.77285 | −0.01131 |
+| RQ2 | + id-level global statistics (URL LOO rates, prod) (= full set) | 139 | **0.78415** | – |
+
+Purchase-only features carry no information for users without purchase history (segment AUC 0.498). Temporal summaries add +0.047 on top of totals, and the label-free global id statistics add a further +0.011.
+
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
 - Phase 2: no reweighting of classes (AUC is prevalence-invariant). π̂ = 0.058 is used only for reporting.
@@ -375,8 +397,8 @@ Both families passed the leakage test (promo; cluster k100 and k300). All candid
 - Folds fixed in `data/folds.parquet`; `src/cv.log_experiment` is append-only and refuses duplicate exp_ids.
 - Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans in AGENTS.md 0.1 need another machine or CPU fallbacks.
 
-## Next ideas (ranked)
-1. Hyperparameter tuning of LightGBM on the final set (lower learning rate 0.02, more rounds, num_leaves / min_child_samples): best iterations are only ~110–200 at lr 0.05, so the model may be under-using the extra families. Then retest the borderline bundle (act_dd + search_raw, +0.00049) and the single families.
-2. Weak segments: single-active-day users (Q1, AUC 0.698) and users inactive > 28 days (0.709); targeted features from the URL / query code statistics (what the single visit was about).
-3. CatBoost / XGBoost on the final set, rank-average blend within Track A (Track B identical unless a hist feature helps after tuning).
-4. Final: `src/final.holdout_eval` once, then `src/final.fit_full_predict` on all labelled users for the submission.
+## Next ideas (ranked) — stage C, after approval
+1. C1 LightGBM tuning (Optuna, 80 trials, dev fold_s42, lr 0.05; top 3 configurations confirmed at lr 0.02 on 3 seeds). Then re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).
+2. C2 CatBoost / XGBoost with the same folds, inner early stopping and an equal Optuna budget; CatBoost with low-cardinality categoricals (main category cluster / main url cluster).
+3. C3 rank-average blend (weights on dev OOF, grid step 0.1) tested with the paired rule; LR stacking only if it beats rank averaging.
+4. Final (with approval): `src/final.holdout_eval` once, `src/final.fit_full_predict` on all labelled users.

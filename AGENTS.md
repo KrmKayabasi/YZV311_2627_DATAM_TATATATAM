@@ -187,6 +187,15 @@ Using only historical data, build rolling cutoffs `c ∈ {2022-07-21, …, 2022-
 - A self-supervised pretraining variant (e.g., next-event or next-14-day-purchase prediction within the historical period) is a `hist_*`-type method and belongs to **Track B only**.
 - Pseudo-labeling on test users — low priority, and only if it validates.
 
+### 5.10a Campaign sensitivity (`promo_*`, implemented, not accepted on 2026-11-07)
+- Spike days are defined label-free and globally from days < cutoff: weekday-adjusted log-volume residuals of distinct buyers / visitors / add-to-cart users vs a centred 15-day rolling median, robust z ≥ 1.5. Never use externally listed dates (e.g., the duplication list) as features.
+- User exposure: shares of activity / purchases / visits / adds on spike days, activity in the last two spike periods, first-seen-on-spike, spike vs non-spike intensity, and the context of the only active day for single-day users.
+
+### 5.10b Clusters (`cl_*`, implemented, not accepted on 2026-11-07)
+- Category clusters from PQ name codes: product → 4096-dim (position, code) one-hot; category profile = mean one-hot → TF-IDF → SVD(32) → KMeans (k = 100 chosen by same-user co-occurrence lift).
+- URL clusters from co-visitation (urls with ≥ 5 users fit; rare urls folded in), query clusters from query-code one-hots; k ∈ {100, 300} is a family variant.
+- Cluster-level statistics are LOO + smoothed (same definitions as the id-level ones). Fits are deterministic (sorted ids, 1 BLAS thread, fixed seeds) so that the leakage test can require bit-identical output.
+
 ### 5.10 Feature discipline
 - Name features explicitly: `cart_open_cnt`, `buy_cnt_w28`, `visit_days_w7`, `hist_user_rate`.
 - Use NaN (not 0) where "no history" differs from "zero activity". Add `has_*` flags.
