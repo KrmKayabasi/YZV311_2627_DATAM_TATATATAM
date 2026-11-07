@@ -7,3 +7,5 @@ ipykernel
 pyarrow
 polars
 pyyaml
+scikit-learn
+lightgbm

@@ -142,6 +142,24 @@ def build_interim(force: bool = False) -> dict:
     return report
 
 
+DEDUP_TABLES = ["buy", "add", "remove", "search"]  # visit is already unique per (uid, date, url)
+
+
+def build_dedup(force: bool = False) -> dict:
+    """Write `{name}_dd.parquet`: exact-duplicate rows removed (day granularity).
+    The raw tables are kept; the raw-vs-dedup choice is made per feature by CV (Phase 3)."""
+    rep = {}
+    for k in DEDUP_TABLES:
+        out = INTERIM / f"{k}_dd.parquet"
+        if out.exists() and not force:
+            continue
+        df = pl.read_parquet(INTERIM / f"{k}.parquet")
+        dd = df.unique(maintain_order=True)
+        dd.write_parquet(out)
+        rep[k] = {"raw": df.height, "dedup": dd.height}
+    return rep
+
+
 # ---------------------------------------------------------------- cached readers
 def load(name: str, lazy: bool = False) -> pl.DataFrame | pl.LazyFrame:
     """Load an interim table and re-assert the T0 rule on event tables."""

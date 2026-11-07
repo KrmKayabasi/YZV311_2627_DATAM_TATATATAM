@@ -1,0 +1,392 @@
+{
+ "pi_used_for_null": 0.058,
+ "overlap": {
+  "buy_sku": {
+   "test_events_seen_in_train": 0.5745,
+   "test_distinct_ids_seen_in_train": 0.3614,
+   "trainneg_B_events_seen_in_ref": 0.4412,
+   "trainpos_B_events_seen_in_ref": 0.4115,
+   "test_events_seen_in_ref": 0.4377
+  },
+  "add_sku": {
+   "test_events_seen_in_train": 0.6462,
+   "test_distinct_ids_seen_in_train": 0.3896,
+   "trainneg_B_events_seen_in_ref": 0.5089,
+   "trainpos_B_events_seen_in_ref": 0.4869,
+   "test_events_seen_in_ref": 0.5081
+  },
+  "remove_sku": {
+   "test_events_seen_in_train": 0.5256,
+   "test_distinct_ids_seen_in_train": 0.316,
+   "trainneg_B_events_seen_in_ref": 0.3787,
+   "trainpos_B_events_seen_in_ref": 0.354,
+   "test_events_seen_in_ref": 0.38
+  },
+  "visit_url": {
+   "test_events_seen_in_train": 0.6936,
+   "test_distinct_ids_seen_in_train": 0.2731,
+   "trainneg_B_events_seen_in_ref": 0.6269,
+   "trainpos_B_events_seen_in_ref": 0.6204,
+   "test_events_seen_in_ref": 0.6308
+  },
+  "visit_url_wcnt": {
+   "test_events_seen_in_train": 0.7396,
+   "test_distinct_ids_seen_in_train": 0.2731,
+   "trainneg_B_events_seen_in_ref": 0.6771,
+   "trainpos_B_events_seen_in_ref": 0.6987,
+   "test_events_seen_in_ref": 0.6851
+  },
+  "search_q_id": {
+   "test_events_seen_in_train": 0.5959,
+   "test_distinct_ids_seen_in_train": 0.1826,
+   "trainneg_B_events_seen_in_ref": 0.5207,
+   "trainpos_B_events_seen_in_ref": 0.606,
+   "test_events_seen_in_ref": 0.5366
+  },
+  "buy_cat": {
+   "test_events_seen_in_train": 0.9976,
+   "test_distinct_ids_seen_in_train": 0.9294,
+   "trainneg_B_events_seen_in_ref": 0.9916,
+   "trainpos_B_events_seen_in_ref": 0.9921,
+   "test_events_seen_in_ref": 0.9921
+  },
+  "add_cat": {
+   "test_events_seen_in_train": 0.9988,
+   "test_distinct_ids_seen_in_train": 0.9373,
+   "trainneg_B_events_seen_in_ref": 0.9957,
+   "trainpos_B_events_seen_in_ref": 0.9962,
+   "test_events_seen_in_ref": 0.9957
+  }
+ },
+ "real_all": {
+  "auc": 0.5361919431746638,
+  "fold_std": 0.0015427953824806114,
+  "top_gain": [
+   [
+    "any_rec",
+    0.1598
+   ],
+   [
+    "buy_days",
+    0.1352
+   ],
+   [
+    "visit_rec",
+    0.0862
+   ],
+   [
+    "add_rec",
+    0.0461
+   ],
+   [
+    "act_days",
+    0.04
+   ],
+   [
+    "search_rec",
+    0.0399
+   ],
+   [
+    "buy_price_mean",
+    0.0396
+   ],
+   [
+    "buy_rec",
+    0.0329
+   ],
+   [
+    "add_first",
+    0.0248
+   ],
+   [
+    "remove_first",
+    0.0244
+   ],
+   [
+    "remove_rec",
+    0.0234
+   ],
+   [
+    "visit_urls",
+    0.0216
+   ]
+  ]
+ },
+ "real_neg": {
+  "auc": 0.5139591845249453,
+  "fold_std": 0.0020828250541351325,
+  "top_gain": [
+   [
+    "any_rec",
+    0.0921
+   ],
+   [
+    "buy_days",
+    0.0705
+   ],
+   [
+    "buy_price_mean",
+    0.0549
+   ],
+   [
+    "add_rec",
+    0.0525
+   ],
+   [
+    "visit_rec",
+    0.0425
+   ],
+   [
+    "search_rec",
+    0.042
+   ],
+   [
+    "visit_n_w28",
+    0.0348
+   ],
+   [
+    "remove_rec",
+    0.0318
+   ],
+   [
+    "search_first",
+    0.0311
+   ],
+   [
+    "visit_urls",
+    0.0302
+   ],
+   [
+    "any_first",
+    0.0301
+   ],
+   [
+    "buy_rec",
+    0.03
+   ]
+  ]
+ },
+ "null_all": {
+  "auc_mean": 0.53580824245056,
+  "auc_runs": [
+   0.5359918200757396,
+   0.5354824737204809,
+   0.5359504335554598
+  ],
+  "top_gain_run0": [
+   [
+    "any_rec",
+    0.1796
+   ],
+   [
+    "visit_rec",
+    0.0546
+   ],
+   [
+    "buy_days",
+    0.0457
+   ],
+   [
+    "search_rec",
+    0.0447
+   ],
+   [
+    "add_rec",
+    0.0439
+   ],
+   [
+    "buy_price_mean",
+    0.0435
+   ],
+   [
+    "buy_rec",
+    0.0381
+   ],
+   [
+    "any_n_w7",
+    0.0291
+   ],
+   [
+    "add_first",
+    0.029
+   ],
+   [
+    "add_days",
+    0.0288
+   ],
+   [
+    "act_days",
+    0.0282
+   ],
+   [
+    "visit_first",
+    0.0263
+   ]
+  ]
+ },
+ "null_neg": {
+  "auc_mean": 0.5136094669329622,
+  "auc_runs": [
+   0.512386999222326,
+   0.515082343648407,
+   0.5133590579281534
+  ],
+  "top_gain_run0": [
+   [
+    "buy_days",
+    0.0711
+   ],
+   [
+    "buy_price_mean",
+    0.0658
+   ],
+   [
+    "add_rec",
+    0.0641
+   ],
+   [
+    "visit_rec",
+    0.0602
+   ],
+   [
+    "search_rec",
+    0.0417
+   ],
+   [
+    "buy_first",
+    0.0388
+   ],
+   [
+    "any_first",
+    0.0376
+   ],
+   [
+    "visit_urls",
+    0.0374
+   ],
+   [
+    "buy_rec",
+    0.0361
+   ],
+   [
+    "visit_n_w28",
+    0.0347
+   ],
+   [
+    "remove_rec",
+    0.0335
+   ],
+   [
+    "search_first",
+    0.0328
+   ]
+  ]
+ },
+ "univariate_excess_top": [
+  {
+   "feature": "buy_first",
+   "real_neg_vs_test": 0.5018824291710388,
+   "null_neg_vs_pseudo": 0.5045452352264976,
+   "null_sd": 0.000276901337617561,
+   "excess": -0.0026628060554588773
+  },
+  {
+   "feature": "buy_rec",
+   "real_neg_vs_test": 0.4991061699060383,
+   "null_neg_vs_pseudo": 0.5014952919718273,
+   "null_sd": 0.00022819137100465634,
+   "excess": -0.0023891220657890067
+  },
+  {
+   "feature": "buy_days",
+   "real_neg_vs_test": 0.5059001933726033,
+   "null_neg_vs_pseudo": 0.5081353130159656,
+   "null_sd": 0.0002517742314493645,
+   "excess": -0.0022351196433623155
+  },
+  {
+   "feature": "buy_skus",
+   "real_neg_vs_test": 0.5055606467971954,
+   "null_neg_vs_pseudo": 0.5076939869736791,
+   "null_sd": 0.00022922178562814118,
+   "excess": -0.0021333401764837
+  },
+  {
+   "feature": "has_purchase_history",
+   "real_neg_vs_test": 0.5025971150910998,
+   "null_neg_vs_pseudo": 0.5046088900632982,
+   "null_sd": 0.0002144153857864882,
+   "excess": -0.002011774972198399
+  },
+  {
+   "feature": "buy_price_mean",
+   "real_neg_vs_test": 0.5019013424830677,
+   "null_neg_vs_pseudo": 0.5039100444501865,
+   "null_sd": 0.00018131574361812788,
+   "excess": -0.0020087019671187756
+  },
+  {
+   "feature": "buy_n_dd",
+   "real_neg_vs_test": 0.5057103006534389,
+   "null_neg_vs_pseudo": 0.5077028218039237,
+   "null_sd": 0.00022985735563277817,
+   "excess": -0.0019925211504847606
+  },
+  {
+   "feature": "any_rec",
+   "real_neg_vs_test": 0.4862802551035009,
+   "null_neg_vs_pseudo": 0.4879181437425036,
+   "null_sd": 1.5650355913942843e-05,
+   "excess": -0.0016378886390026604
+  },
+  {
+   "feature": "buy_n",
+   "real_neg_vs_test": 0.5060564823643041,
+   "null_neg_vs_pseudo": 0.5076481458531373,
+   "null_sd": 0.00022448258134251416,
+   "excess": -0.001591663488833217
+  },
+  {
+   "feature": "any_n_w7",
+   "real_neg_vs_test": 0.5096143185991605,
+   "null_neg_vs_pseudo": 0.5081043778429903,
+   "null_sd": 0.00011203231742286606,
+   "excess": 0.0015099407561701694
+  },
+  {
+   "feature": "visit_n",
+   "real_neg_vs_test": 0.505927828376896,
+   "null_neg_vs_pseudo": 0.506972067450846,
+   "null_sd": 7.814622705206638e-05,
+   "excess": -0.0010442390739500151
+  },
+  {
+   "feature": "visit_rec",
+   "real_neg_vs_test": 0.4901686945769341,
+   "null_neg_vs_pseudo": 0.4911723655198303,
+   "null_sd": 0.00018349171171662447,
+   "excess": -0.001003670942896162
+  },
+  {
+   "feature": "visit_n_w7",
+   "real_neg_vs_test": 0.5091339650147858,
+   "null_neg_vs_pseudo": 0.5081326553060649,
+   "null_sd": 0.0001287471352653295,
+   "excess": 0.001001309708720921
+  },
+  {
+   "feature": "visit_rows",
+   "real_neg_vs_test": 0.5053156642421062,
+   "null_neg_vs_pseudo": 0.5061516482029719,
+   "null_sd": 8.634893284291647e-05,
+   "excess": -0.0008359839608657049
+  },
+  {
+   "feature": "search_n_w7",
+   "real_neg_vs_test": 0.5036765539921778,
+   "null_neg_vs_pseudo": 0.5028736451693536,
+   "null_sd": 0.0001251137813457277,
+   "excess": 0.0008029088228241887
+  }
+ ]
+}
