@@ -82,18 +82,18 @@ def record(exp_id: str, ref_id: str, decision: str, p: dict | None) -> None:
 # ---------------------------------------------------------------- evaluation
 def evaluate(name: str, extra: list, ref_id: str | None = None, base_specs: list | None = None,
              drop: list[str] | None = None, force_3s: bool = False, accept_if_pass: bool = False,
-             track: str = "A") -> dict:
+             track: str = "A", params: dict | None = None, prefix: str = "p3") -> dict:
     """Screen `base_specs + extra` against the reference; run 3 seeds if the screen passes."""
     st = state()
     ref_id = ref_id or st["ref"]
     ref = rep(ref_id)
     specs = (base_specs if base_specs is not None else specs_of(st)) + list(extra)
     drop = sorted(set((drop or []) + st.get("drop", [])))
-    pre = f"{track}_d_p3_"
+    pre = f"{track}_d_{prefix}_"
     e42 = f"{pre}{name}"
     out = {"name": name, "extra": extra, "ref": ref_id}
     if not force_3s:
-        run_experiment(e42, specs, f"screen {name} vs {ref_id}", track=track, seeds=(42,), drop=drop)
+        run_experiment(e42, specs, f"screen {name} vs {ref_id}", track=track, seeds=(42,), drop=drop, params=params)
         sc = screen_stats(rep(e42), ref)
         out["screen"] = sc
         if not sc["passed"]:
@@ -104,7 +104,7 @@ def evaluate(name: str, extra: list, ref_id: str | None = None, base_specs: list
         record(e42, ref_id, "screen_passed", None)
     e3 = f"{pre}{name}_3s"
     run_experiment(e3, specs, f"paired 3-seed test {name} vs {ref_id}", track=track, seeds=tuple(SEEDS), drop=drop,
-                   save=True)
+                   save=True, params=params)
     p = paired_stats(rep(e3), ref)
     out["paired"] = p
     out["screen"] = out.get("screen") or screen_stats(rep(e3), ref)

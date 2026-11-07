@@ -9,3 +9,6 @@ polars
 pyyaml
 scikit-learn
 lightgbm
+optuna
+xgboost
+shap

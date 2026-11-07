@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import time
 
-import lightgbm as lgb
 import numpy as np
 import polars as pl
 from sklearn.metrics import roc_auc_score
@@ -29,25 +28,12 @@ from src.io import CFG, ROOT
 MODELS = CFG["paths"]["models"]
 REPORTS = ROOT / "reports" / "experiments"
 
-LGB_PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=63, min_child_samples=100,
-                  feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
-                  n_jobs=10, verbose=-1, deterministic=True, force_row_wise=True)
-INNER_FRAC = 0.10
+from src.models import INNER_FRAC, LGB_PARAMS, lr_of, make_fit_predict, resolved  # noqa: E402
 
 
 def lgb_fit_predict(seed: int, params: dict | None = None, inner_frac: float = INNER_FRAC):
-    p = {**LGB_PARAMS, **(params or {}), "seed": seed}
-
-    def fp(Xtr, ytr, Xva, yva, others):
-        itr, ies = train_test_split(np.arange(len(ytr)), test_size=inner_frac, stratify=ytr, random_state=seed)
-        m = lgb.train(p, lgb.Dataset(Xtr[itr], ytr[itr]), num_boost_round=10000,
-                      valid_sets=[lgb.Dataset(Xtr[ies], ytr[ies])],
-                      callbacks=[lgb.early_stopping(200, verbose=False)])
-        # Xva / yva are used for scoring only (never passed to the booster)
-        return (m.predict(Xva, num_iteration=m.best_iteration),
-                [m.predict(o, num_iteration=m.best_iteration) for o in others],
-                {"best_iter": m.best_iteration, "gain": m.feature_importance("gain")})
-    return fp
+    """Backward-compatible LightGBM factory (see src/models.py)."""
+    return make_fit_predict("lgbm", seed, params)
 
 
 # ---------------------------------------------------------------- segments
@@ -98,7 +84,8 @@ def segment_aucs(uids: pl.DataFrame, y: np.ndarray, s: np.ndarray) -> dict:
 # ---------------------------------------------------------------- experiment
 def run_experiment(exp_id: str, specs: list[Spec], change: str, track: str | None = None,
                    seeds=(42,), params: dict | None = None, drop: list[str] | None = None,
-                   notes: str = "", save: bool = False, log: bool = True) -> dict:
+                   notes: str = "", save: bool = False, log: bool = True, model: str = "lgbm",
+                   cat_cols: list[str] | None = None) -> dict:
     t_start = time.time()
     track = track or exp_id.split("_")[0]
     tr, te, cols = load_matrix(specs, track, drop=drop)
@@ -106,9 +93,10 @@ def run_experiment(exp_id: str, specs: list[Spec], change: str, track: str | Non
     X = tr.select(cols).to_numpy().astype(np.float32)
     Xt = te.select(cols).to_numpy().astype(np.float32)
     y = tr["y"].to_numpy()
+    cat_idx = [cols.index(c) for c in (cat_cols or [])]
     runs, test_pred = {}, np.zeros(len(te))
     for s in seeds:
-        r = run_cv(X, y, tr[f"fold_s{s}"].to_numpy(), lgb_fit_predict(s, params), Xt)
+        r = run_cv(X, y, tr[f"fold_s{s}"].to_numpy(), make_fit_predict(model, s, params, cat_idx), Xt)
         runs[s] = r
         test_pred += r["test"] / len(seeds)
     r0 = runs[seeds[0]]
@@ -123,12 +111,14 @@ def run_experiment(exp_id: str, specs: list[Spec], change: str, track: str | Non
                np.mean([i["gain"] for i in runs[s]["infos"]], axis=0)))) for s in seeds}, "oof_auc_seed_mean": float(np.mean([runs[s]["oof_auc"] for s in seeds])),
            "best_iters": [i["best_iter"] for i in r0["infos"]], "segments": seg, "n_features": len(cols),
            "top_gain": sorted(zip(cols, gain.round(5).tolist()), key=lambda t: -t[1])[:30],
-           "specs": specs, "params": {**LGB_PARAMS, **(params or {})}, "test_mean": float(test_pred.mean()),
+           "specs": specs, "model": model, "cat_cols": cat_cols or [], "params": resolved(model, params), "test_mean": float(test_pred.mean()),
            "oof_mean": float(r0["oof"].mean()), "n_dev": int(len(y)), "protocol": "dev-only CV, inner 10% ES",
            "train_runtime_sec": round(time.time() - t_start, 1)}
     if log:
         log_experiment(dict(exp_id=exp_id, track=track, change=change, n_features=len(cols),
-                            model=f"lgbm lr{res['params']['learning_rate']} nl{res['params']['num_leaves']} innerES10%",
+                            model=(f"{model} lr{lr_of(model, res['params'])}"
+                                   + (f" nl{res['params']['num_leaves']}" if model == "lgbm" else "")
+                                   + ("" if model == "rf" else " innerES10%") + (f" cat={cat_cols}" if cat_cols else "")),
                             cv=f"dev-only 5fold seeds {list(seeds)}", oof_auc=res["oof_auc"], fold_std=res["fold_std"],
                             fold_aucs=res["fold_aucs"], oof_auc_seeds=res["oof_auc_seeds"],
                             holdout_auc="", auc_with_hist=seg["with_hist"]["auc"],
@@ -138,7 +128,10 @@ def run_experiment(exp_id: str, specs: list[Spec], change: str, track: str | Non
     (REPORTS / f"{exp_id}.json").write_text(json.dumps(res, indent=1, default=str))
     if save:
         MODELS.mkdir(parents=True, exist_ok=True)
-        tr.select("uid").with_columns(pl.Series("oof", r0["oof"])).write_parquet(MODELS / f"{exp_id}_oof.parquet")
+        tr.select("uid").with_columns(pl.Series("oof", r0["oof"]),
+                                      *[pl.Series(f"oof_s{s}", runs[s]["oof"]) for s in seeds]) \
+            .write_parquet(MODELS / f"{exp_id}_oof.parquet")
         te.select("uid").with_columns(pl.Series("score", test_pred)).write_parquet(MODELS / f"{exp_id}_test.parquet")
     res["_oof"], res["_test"] = r0["oof"], test_pred
+    res["_oof_by_seed"] = {s: runs[s]["oof"] for s in seeds}
     return res

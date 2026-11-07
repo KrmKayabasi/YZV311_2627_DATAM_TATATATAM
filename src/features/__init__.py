@@ -36,6 +36,7 @@ FAMILIES = {
     "dup": "src.features.dup",
     "promo": "src.features.promo",
     "cluster": "src.features.cluster",
+    "catid": "src.features.catid",
     "hist": "src.features.hist",
     "histm": "src.features.histm",
 }
