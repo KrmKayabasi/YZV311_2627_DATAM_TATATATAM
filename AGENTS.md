@@ -26,7 +26,7 @@ Work autonomously but with discipline. Every decision is backed by an out-of-fol
 ### 0.1 Constraints & resources
 - **Time:** about 2 months remain until the competition closes. Prefer thorough, well-validated work over quick hacks.
 - **Submissions:** a daily limit exists but is not binding. Submissions may be used to compare the two tracks (Section 0.2) and to sanity-check CV. **The public LB is still only a sanity check; OOF AUC drives decisions.** Track the public-LB ↔ OOF correlation in `experiments/log.csv`.
-- **Compute:** strong machines with a GPU are available. There is no hard runtime limit. Use the GPU for CatBoost/XGBoost/LightGBM GPU modes and for neural sequence models (Section 5.9). Larger Optuna budgets and repeated CV are fine. Still keep the feature pipeline cached and incremental.
+- **Compute:** no CUDA GPU. The machine is macOS, 10 CPU cores, 32 GB RAM. GBDTs (LightGBM/CatBoost/XGBoost) run on CPU. Neural models (Section 5.9) run with PyTorch MPS (move to a separate CUDA machine only if needed). There is no hard runtime limit; larger Optuna budgets and repeated CV are fine. Keep the feature pipeline cached and incremental.
 - **Libraries:** any open-source Python library; **no external data**.
 - **Report:** a Markdown/PDF report plus a reproducible notebook (confirm the format with the human before writing the final report).
 
@@ -126,7 +126,7 @@ Every later model must clearly beat baseline 4.
 
 ## 5. Phase 3 — Feature Engineering
 
-All features are computed **as of T0** from historical events only, at one row per user. Build them in families (one module each). Validate each family with an ablation. Use windows `W ∈ {1, 3, 7, 14, 28, 56, 140}` days before T0.
+All features are computed **as of T0** from historical events only, at one row per user. Build them in families (one module each). Validate each family with an ablation. Use windows `W ∈ {1, 2, 3, 4, 7, 14, 28, 56, 140}` days before T0 (2 and 4 capture the 11-06 … 11-09 pre-11.11 spike).
 
 ### 5.1 Purchase RFM (`buy_*`)
 - Days since the last and first purchase; number of purchases, distinct purchase days and distinct skus/categories per window.
@@ -174,7 +174,7 @@ Using only historical data, build rolling cutoffs `c ∈ {2022-07-21, …, 2022-
 ### 5.8 Probabilistic customer models (`btyd_*`)
 - Fit BG/NBD and Pareto/NBD (`lifetimes` or `pymc-marketing`) on daily purchase data up to T0. Features: `P(alive)` and the expected number of purchases in the next 14 days. Users without purchases get NaN.
 
-### 5.9 Neural & embedding models (GPU available — do these after the GBDT core is strong)
+### 5.9 Neural & embedding models (PyTorch MPS — do these after the GBDT core is strong)
 - Sequence embeddings: word2vec/item2vec on users' sku, category or url sequences (trained on all users' historical events; no labels) → mean and recency-weighted user embeddings.
 - **Sequence model:** a GRU/Transformer over each user's last N events (event type, category, price bucket, url/sku embeddings, query vector, days_before_T0, page_visit_count), trained on `y` with the **same 5 folds** as the GBDTs. Use its OOF predictions as a stacking or blend input, never as a feature computed outside the fold structure.
 - A self-supervised pretraining variant (e.g., next-event or next-14-day-purchase prediction within the historical period) is a `hist_*`-type method and belongs to **Track B only**.
