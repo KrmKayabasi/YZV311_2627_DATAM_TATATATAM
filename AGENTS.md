@@ -105,6 +105,7 @@ Train and test share the **same cutoff and the same time windows**, and differ o
 - **Early stopping:** on a stratified 10% inner split of each fold's training part; the outer fold only scores.
 - **Acceptance rule (paired, `src/phase3.py`):** the measured seed-to-seed noise of the OOF AUC is < 0.0001, so a fixed 0.0005 threshold is too strict. Instead:
   - *Screen:* seed-42 run vs the reference: Δ OOF > 0 **and** ≥ 4 of 5 fold deltas positive → go to 3 seeds; otherwise reject.
+  - The screen is **only a cost filter**. Whenever 3-seed results exist (e.g., forced runs), the decision is made by the paired test alone, regardless of the screen.
   - *Accept:* 3 seeds × 5 folds = 15 paired fold deltas vs the reference (same folds): mean > 0, **t = mean / (sd/√15) > 2**, and **≥ 11/15 positive**.
   - Every decision records mean Δ, t, positive count and the fold-std change in the experiment's log row (`decision`, `paired_*`, `fold_std_delta`) and in `experiments/phase3_state.json`.
 

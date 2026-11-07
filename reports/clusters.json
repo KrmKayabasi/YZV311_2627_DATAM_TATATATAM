@@ -1,10 +1,10 @@
 {
  "category": {
   "50": {
-   "P_co": 0.0947,
-   "P_rand": 0.03323,
-   "lift": 2.85,
-   "kappa": 0.0636,
+   "P_co": 0.0949,
+   "P_rand": 0.03266,
+   "lift": 2.91,
+   "kappa": 0.0644,
    "size_min_med_max": [
     66,
     133,
@@ -12,10 +12,10 @@
    ]
   },
   "100": {
-   "P_co": 0.063,
-   "P_rand": 0.01892,
-   "lift": 3.33,
-   "kappa": 0.0449,
+   "P_co": 0.0636,
+   "P_rand": 0.01884,
+   "lift": 3.38,
+   "kappa": 0.0456,
    "size_min_med_max": [
     23,
     65,
@@ -23,10 +23,10 @@
    ]
   },
   "200": {
-   "P_co": 0.0488,
-   "P_rand": 0.01473,
-   "lift": 3.31,
-   "kappa": 0.0346,
+   "P_co": 0.0491,
+   "P_rand": 0.01449,
+   "lift": 3.39,
+   "kappa": 0.0351,
    "size_min_med_max": [
     9,
     30,
@@ -34,12 +34,13 @@
    ]
   }
  },
+ "category_k_chosen": 100,
  "url": {
   "100": {
-   "P_co": 0.1516,
-   "P_rand": 0.09998,
+   "P_co": 0.1519,
+   "P_rand": 0.09973,
    "lift": 1.52,
-   "kappa": 0.0574,
+   "kappa": 0.058,
    "size_min_med_max": [
     239,
     986,
@@ -47,10 +48,10 @@
    ]
   },
   "300": {
-   "P_co": 0.1046,
-   "P_rand": 0.07785,
-   "lift": 1.34,
-   "kappa": 0.029,
+   "P_co": 0.1053,
+   "P_rand": 0.07916,
+   "lift": 1.33,
+   "kappa": 0.0284,
    "size_min_med_max": [
     63,
     356,
@@ -60,9 +61,9 @@
  },
  "query": {
   "100": {
-   "P_co": 0.0744,
-   "P_rand": 0.01306,
-   "lift": 5.7,
+   "P_co": 0.0746,
+   "P_rand": 0.01333,
+   "lift": 5.6,
    "kappa": 0.0621,
    "size_min_med_max": [
     1254,
@@ -71,10 +72,10 @@
    ]
   },
   "300": {
-   "P_co": 0.0456,
-   "P_rand": 0.00547,
-   "lift": 8.33,
-   "kappa": 0.0403,
+   "P_co": 0.0461,
+   "P_rand": 0.00528,
+   "lift": 8.73,
+   "kappa": 0.0411,
    "size_min_med_max": [
     457,
     1824,
@@ -82,6 +83,9 @@
    ]
   }
  },
+ "url_k_chosen": 100,
+ "query_k_chosen": 300,
+ "selection_rule": "smallest k with lift >= 0.98 * max lift on the grid (lift saturation); kappa reported only",
  "examples_category": [
   {
    "cluster": 42,
@@ -225,17 +229,17 @@
  "stability_split_half_corr": {
   "nu_2_5": {
    "url": 0.089,
-   "cluster": 0.927,
+   "cluster": 0.928,
    "n_urls": 367434
   },
   "nu_5_20": {
    "url": 0.273,
-   "cluster": 0.929,
+   "cluster": 0.932,
    "n_urls": 116523
   },
   "nu_20_100": {
-   "url": 0.619,
-   "cluster": 0.934,
+   "url": 0.621,
+   "cluster": 0.936,
    "n_urls": 24361
   }
  }

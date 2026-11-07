@@ -8,3 +8,5 @@ data/interim/
 data/features/
 models/
 submissions/
+*.zip
+.venv-cb/

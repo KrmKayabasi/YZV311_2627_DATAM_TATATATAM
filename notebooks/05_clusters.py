@@ -5,8 +5,19 @@
 # Validation: pairs of distinct ids that co-occur for the same user (categories in buy/add
 # baskets; frequent urls co-visited; queries of the same user) vs random pairs drawn from the same
 # marginal. P_co = share of co-occurring pairs in the same cluster, P_rand = same for random pairs.
-# lift = P_co / P_rand (grows mechanically with k); kappa = (P_co - P_rand) / (1 - P_rand)
-# (chance-corrected agreement, comparable across k) is the selection criterion.
+#   lift  = P_co / P_rand              (purity relative to chance)
+#   kappa = (P_co - P_rand) / (1 - P_rand)
+#
+# SELECTION CRITERION = LIFT WITH SATURATION, not kappa:
+#   choose the smallest k whose lift is within 2% of the best lift on the grid.
+# Why not kappa: kappa is driven by the EXCESS mass of co-occurring pairs that land in the same
+# cluster. Merging clusters mechanically puts more co-occurring pairs together (P_co grows faster
+# than P_rand when coarse clusters swallow related ids), so kappa rises monotonically as k falls
+# and would always pick the coarsest grid value (here k = 50 for categories). It therefore
+# cannot choose a granularity. Lift measures how much purer than chance the clusters are; it
+# rises with k while splits separate unrelated ids and saturates once further splits stop making
+# clusters purer. The saturation point is the finest granularity that is still "earned".
+# Kappa is still reported for completeness.
 
 # %%
 from __future__ import annotations
@@ -34,7 +45,7 @@ R: dict = {}
 def pair_validation(items: pl.DataFrame, key: str, lab: pl.DataFrame, lab_col: str) -> dict:
     """items: distinct (uid, key). Same-user pairs vs marginal-matched random pairs."""
     it = items.join(lab, on=key, how="inner").select("uid", key, lab_col)
-    g = it.group_by("uid").agg(pl.col(lab_col)).filter(pl.col(lab_col).list.len() >= 2)
+    g = it.sort("uid", key).group_by("uid", maintain_order=True).agg(pl.col(lab_col)).filter(pl.col(lab_col).list.len() >= 2)
     lists = g[lab_col].to_list()
     lens = np.array([len(l) for l in lists])
     pick = rng.choice(len(lists), N, p=lens * (lens - 1) / (lens * (lens - 1)).sum())
@@ -44,7 +55,7 @@ def pair_validation(items: pl.DataFrame, key: str, lab: pl.DataFrame, lab_col: s
         a, b = rng.choice(len(l), 2, replace=False)
         same += l[a] == l[b]
     p_co = same / N
-    marg = it[lab_col].to_numpy()
+    marg = it.sort("uid", key)[lab_col].to_numpy()
     r1, r2 = marg[rng.integers(0, len(marg), N)], marg[rng.integers(0, len(marg), N)]
     p_rand = float((r1 == r2).mean())
     return {"P_co": round(p_co, 4), "P_rand": round(p_rand, 5), "lift": round(p_co / p_rand, 2),
@@ -62,6 +73,16 @@ for k in [50, 100, 200]:
     sizes = cc["ccl"].value_counts()["count"]
     R["category"][k] = {**pair_validation(basket, "cat", cc, "ccl"), "size_min_med_max": [int(sizes.min()), int(sizes.median()), int(sizes.max())]}
     print("category", k, R["category"][k])
+
+def choose_k(res: dict, tol: float = 0.02) -> int:
+    """Smallest k whose lift is within `tol` (relative) of the best lift."""
+    best = max(v["lift"] for v in res.values())
+    return min(k for k, v in res.items() if v["lift"] >= (1 - tol) * best)
+
+
+R["category_k_chosen"] = choose_k(R["category"])
+print("category k chosen (lift saturation):", R["category_k_chosen"])
+assert R["category_k_chosen"] == C.K_CAT, "K_CAT in src/features/cluster.py must follow the selection rule"
 
 # %% b) url clusters: k in {100, 300}; validation on frequent urls
 covisit = src.load("visit").select("uid", "url").unique()
@@ -86,6 +107,10 @@ for k in [100, 300]:
     sizes = qc["qcl"].value_counts()["count"]
     R["query"][k] = {**pair_validation(uq, "q_id", qc, "qcl"), "size_min_med_max": [int(sizes.min()), int(sizes.median()), int(sizes.max())]}
     print("query", k, R["query"][k])
+
+R["url_k_chosen"] = choose_k(R["url"])
+R["query_k_chosen"] = choose_k(R["query"])
+R["selection_rule"] = "smallest k with lift >= 0.98 * max lift on the grid (lift saturation); kappa reported only"
 
 # %% examples
 b, a = C.same_day_flags(src)

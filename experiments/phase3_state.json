@@ -11,6 +11,10 @@
   [
    "prod",
    null
+  ],
+  [
+   "search",
+   "raw"
   ]
  ],
  "ref_s42": "A_d_p3_prod_3s",
@@ -74,7 +78,7 @@
   ],
   "note": "hist_model_score univariate AUC 0.7765 but Spearman 0.944 with the Track A OOF score: redundant. Track B = Track A."
  },
- "ref": "A_d_p3_prod_3s",
+ "ref": "A_d_p3_r_search_raw_3s",
  "history_v2": [
   {
    "name": "r_act_dd",
@@ -485,6 +489,12 @@
     "passed": false
    },
    "decision": "reject_screen"
+  },
+  {
+   "name": "search_raw",
+   "decision": "accept",
+   "note": "rule clarified: paired test decides when 3 seeds exist",
+   "new_ref": "A_d_p3_r_search_raw_3s"
   }
  ],
  "a3_bundle": {

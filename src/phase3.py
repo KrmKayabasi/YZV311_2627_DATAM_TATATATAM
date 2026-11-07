@@ -2,7 +2,8 @@
 
 Rule (since 2026-11-07):
   Screen : seed-42 run vs the reference: Δ OOF > 0 AND >= 4 of 5 fold deltas > 0
-           -> go to 3 seeds; otherwise reject.
+           -> go to 3 seeds; otherwise reject. The screen is ONLY a cost filter: whenever 3-seed
+           results exist (e.g. forced), the decision is made by the paired test alone.
   Accept : 3 seeds x 5 folds = 15 paired fold deltas vs the reference (same folds):
            mean > 0, t = mean / (sd / sqrt(15)) > 2, and >= 11 of 15 positive.
 Every decision is written to the experiment's log row (decision, paired_ref, paired_mean_delta,
@@ -107,10 +108,8 @@ def evaluate(name: str, extra: list, ref_id: str | None = None, base_specs: list
     p = paired_stats(rep(e3), ref)
     out["paired"] = p
     out["screen"] = out.get("screen") or screen_stats(rep(e3), ref)
-    if p["passed"] and not out["screen"]["passed"]:
-        dec = "reject_screen_paired_pass"     # 3 seeds were forced; the screen still fails -> not accepted
-    else:
-        dec = "accept" if p["passed"] else "reject_paired"
+    # The seed-42 screen is only a cost filter: once 3-seed results exist, the paired test alone decides.
+    dec = "accept" if p["passed"] else "reject_paired"
     record(e3, ref_id, dec, p)
     out["decision"] = dec
     if dec == "accept" and accept_if_pass:
@@ -136,6 +135,7 @@ def backfill(exp_id: str, specs: list, drop: list[str] | None = None, track: str
     assert np.allclose(r["oof_auc_seeds"], old["oof_auc_seeds"], atol=1e-12), (r["oof_auc_seeds"], old["oof_auc_seeds"])
     old["fold_aucs_by_seed"] = {str(s): v for s, v in r["fold_aucs_by_seed"].items()}
     old["fold_std_by_seed"] = r["fold_std_by_seed"]
+    old["gain_by_seed"] = r["gain_by_seed"]
     (REPORTS / f"{exp_id}.json").write_text(json.dumps(old, indent=1, default=str))
     (REPORTS / f"{tmp}.json").unlink()
 

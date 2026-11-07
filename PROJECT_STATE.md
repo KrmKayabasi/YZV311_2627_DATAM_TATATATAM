@@ -13,7 +13,7 @@ _Last update: 2026-11-07. Phases 1–3 and Phase 3b (stages A–B) done. Waiting
 
 **Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
-**Best Track A: `A_d_p3_prod_3s` = base + visit + prod (139 features), dev OOF AUC 0.78427 (s42), 3-seed mean 0.78415, fold std 0.0016.** Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
+**Best Track A (reference since 2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
 
 Submissions: `submissions/A_base4b_oof0.77339.csv` (LB: pending).
 
@@ -305,15 +305,16 @@ Validation = pairs of distinct ids co-occurring for the same user vs marginal-ma
 
 | Clustering | k | P_co | P_rand | lift | kappa | cluster size min / median / max |
 |---|---|---|---|---|---|---|
-| category (name codes, catalog) | 50 | 0.095 | 0.033 | 2.85 | 0.064 | 66 / 133 / 265 categories |
-| | **100** | 0.063 | 0.019 | **3.33** | 0.045 | 23 / 65 / 170 |
-| | 200 | 0.049 | 0.015 | 3.31 | 0.035 | 9 / 30 / 96 |
-| url (co-visitation, urls with ≥ 5 users) | **100** | 0.152 | 0.100 | **1.52** | **0.057** | 239 / 986 / 9,247 urls |
-| | 300 | 0.105 | 0.078 | 1.34 | 0.029 | 63 / 356 / 2,851 |
-| query (codes, non-default) | 100 | 0.074 | 0.013 | 5.70 | 0.062 | 1,254 / 5,586 / 19,514 queries |
-| | 300 | 0.046 | 0.005 | 8.33 | 0.040 | 457 / 1,824 / 7,740 |
+| category (name codes, catalog) | 50 | 0.095 | 0.0327 | 2.91 | 0.064 | 66 / 133 / 265 categories |
+|  | **100** | 0.064 | 0.0188 | 3.38 | 0.046 | 23 / 65 / 170 categories |
+|  | 200 | 0.049 | 0.0145 | 3.39 | 0.035 | 9 / 30 / 96 categories |
+| url (co-visitation, urls with ≥ 5 users) | **100** | 0.152 | 0.0997 | 1.52 | 0.058 | 239 / 986 / 9,247 urls |
+|  | 300 | 0.105 | 0.0792 | 1.33 | 0.028 | 63 / 356 / 2,851 urls |
+| query (codes, non-default) | 100 | 0.075 | 0.0133 | 5.60 | 0.062 | 1,254 / 5,586 / 19,514 queries |
+|  | **300** | 0.046 | 0.0053 | 8.73 | 0.041 | 457 / 1,824 / 7,740 queries |
 
-- **k choice:** categories k = 100. Lift peaks there (3.33 vs 3.31 at 200 and 2.85 at 50), so finer clusters add no purity; kappa mechanically favours coarse k. URLs: k = 100 is better on both lift and kappa. Queries: lift favours 300 and kappa favours 100. URL/query k (100 vs 300) is a family variant decided by CV.
+- **k selection rule: lift saturation, not kappa.** Choose the smallest k whose lift is within 2% of the best lift on the grid (bold = chosen: categories 100, urls 100, queries 300). Kappa is driven by the excess mass of co-occurring pairs in the same cluster. Merging clusters mechanically raises it, so it falls monotonically with k in every row and would always pick the coarsest grid value; it cannot choose a granularity. Lift measures purity relative to chance and saturates once further splits stop making clusters purer. Kappa is reported only. The rule is coded in `notebooks/05_clusters.py` (`choose_k`), which asserts that `K_CAT` in `src/features/cluster.py` follows it. URL/query k in the family are tied by the variant (k100 / k300); both variants were evaluated by CV.
+- The notebook is now deterministic: users are sorted before pair sampling, and two runs give identical numbers. The table above is from that version; the earlier table differed by sampling noise only (e.g., category lift 3.33 vs 3.38).
 - 144,204 of 2,790,184 urls have ≥ 5 users and are used for the fit; the rest are folded into the SVD space and assigned to the nearest centroid.
 - **Stability for rare ids** (split-half correlation of the smoothed same-day buy rate, users split at random):
 
@@ -388,6 +389,44 @@ Both families passed the leakage test (promo; cluster k100 and k300). All candid
 | RQ2 | + id-level global statistics (URL LOO rates, prod) (= full set) | 139 | **0.78415** | – |
 
 Purchase-only features carry no information for users without purchase history (segment AUC 0.498). Temporal summaries add +0.047 on top of totals, and the label-free global id statistics add a further +0.011.
+
+## Phase 4 / Section 0 — corrections (2026-11-08)
+- **0.1 Rule clarified (AGENTS 4.1):** the seed-42 screen is only a cost filter. When 3-seed results exist, the paired test alone decides. **search_raw is accepted** (paired mean Δ +0.00050, t = 3.17, 11/15 vs base + visit + prod). Its log row was re-decided with a note.
+  **New reference: `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw, 173 features, dev OOF s42 0.78457, 3-seed mean 0.78464** (s7 0.78488, s2024 0.78446). The existing 3-seed run (save=True) is the reference; a rerun is deterministic and identical. Submission: `submissions/A_d_p3_r_search_raw_3s_oof0.78457.csv` (LB pending).
+- **0.3** Cluster k selection rule made explicit (lift saturation, coded in `notebooks/05_clusters.py`); see "Clusters" above.
+- **0.4** `.gitignore`: `*.zip`, `.venv-cb/`. The histm leakage stamp was refreshed (`pytest -k histm` passed).
+- **0.5** `reports/feature_dictionary.md` (`python -m src.feature_dictionary`): all 173 columns with family, sub-group, Turkish description, source tables, NaN meaning and the 3-seed mean gain rank, plus one paragraph per rejected family. Top-5 gain: any_rec 23.2%, buy_days 8.5%, visit_rec2 6.0%, visit_days_w28 2.9%, visit_url_addday_max 2.9%.
+
+### 0.2 Total contribution v2 — inclusive vs pure (reference `A_d_p3_r_search_raw_3s`, 3 seeds; `reports/total_contribution_v2.json`)
+- *Inclusive* removes every column derived (even partly) from the type: the cross-type URL / query same-day rates and the 22 mixed prod features go with every type they use.
+- *Pure* removes only columns derived from that type alone: no mixed prod, no visit_url_*, no s_q_buyday/addday.
+- In **neither** version are the overall-activity columns removed (any_rec, any_first, act_days, any_n_w7). They are computed from all event types and remain as a partial substitute in every row.
+
+| Removed | cols | 3-seed mean | Δ | t | pos | with hist | no hist | inactive > 28 d | Q1 | Q2 | Q3 | Q4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| visit — inclusive | 65 | 0.77295 | **-0.01169** | -55.4 | 0/15 | -0.0031 | -0.0246 | -0.0244 | -0.0194 | -0.0157 | -0.0133 | -0.0092 |
+| visit — pure (no url stats) | 50 | 0.78397 | **-0.00066** | -4.2 | 2/15 | -0.0004 | -0.0012 | -0.0014 | -0.0004 | -0.0021 | -0.0002 | -0.0013 |
+| cart — inclusive | 47 | 0.77044 | **-0.01420** | -79.4 | 0/15 | -0.0024 | -0.0297 | -0.0258 | -0.0146 | -0.0221 | -0.0231 | -0.0120 |
+| cart — pure (base add_/remove_) | 18 | 0.78269 | **-0.00194** | -16.0 | 0/15 | -0.0001 | -0.0047 | -0.0023 | -0.0009 | -0.0027 | -0.0037 | -0.0023 |
+| purchase — inclusive | 53 | 0.77223 | **-0.01241** | -51.1 | 0/15 | -0.0117 | -0.0133 | -0.0188 | -0.0098 | -0.0151 | -0.0179 | -0.0192 |
+| purchase — pure | 21 | 0.78054 | **-0.00410** | -18.4 | 0/15 | -0.0050 | -0.0034 | -0.0051 | -0.0025 | -0.0030 | -0.0057 | -0.0091 |
+| search — inclusive | 43 | 0.78045 | **-0.00419** | -21.4 | 0/15 | -0.0006 | -0.0098 | -0.0066 | -0.0074 | -0.0076 | -0.0076 | -0.0034 |
+| search — pure (no s_q_ rates) | 37 | 0.78396 | **-0.00068** | -5.8 | 1/15 | -0.0001 | -0.0011 | +0.0004 | +0.0000 | +0.0005 | -0.0008 | -0.0014 |
+| URL statistics (visit_url_*) | 15 | 0.77565 | **-0.00899** | -53.3 | 0/15 | -0.0017 | -0.0195 | -0.0180 | -0.0120 | -0.0111 | -0.0111 | -0.0066 |
+
+**Range for the report (Δ AUC when the type is absent):** visit −0.0007 … −0.0117; cart −0.0019 … −0.0142; purchase −0.0041 … −0.0124; search −0.0007 … −0.0042; URL statistics alone −0.0090.
+
+The pure losses are small: each single event type is largely substitutable by the others plus the overall-activity columns. The large inclusive losses come from the **cross-type** columns (URL / query same-day buy and add rates, mixed prod category features), which link one behaviour (a page, a query, a category) to another (buying, carting) across all users. The inclusive rows overlap (a cross-type column appears in two rows), so they are upper bounds and do not add up.
+
+## Phase 4 / Section 1 — LB check
+| exp_id | protocol | dev OOF s42 | 3-seed mean | public LB | LB − CV (s42) |
+|---|---|---|---|---|---|
+| A_base4b | all 262k labelled users, base features | 0.77339 | 0.77345 | **0.76999** | −0.0034 |
+| A_d_p3_prod_3s | dev users, base + visit + prod | 0.78427 | 0.78415 | **0.78160** | −0.0027 |
+| **difference** | | +0.01088 | +0.01070 | **+0.01161** | |
+
+- **LB gain (+0.0116) ≥ 0.006 and ≈ the CV gain (+0.0107 to +0.0115; vs the dev-only `A_d_base4`, +0.0115).** The URL statistics and the other Phase 3 features carry over to the test users. → Proceed to Section 2.
+- Both LB scores are ~0.003 below CV. That is within public-LB noise (±0.002) plus the expected effect of fold-model averages trained on 80% of the data. The gap does not grow with the stronger model.
 
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
