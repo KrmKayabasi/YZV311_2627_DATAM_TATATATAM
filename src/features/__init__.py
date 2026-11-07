@@ -34,6 +34,8 @@ FAMILIES = {
     "prod": "src.features.prod",
     "btyd": "src.features.btyd",
     "dup": "src.features.dup",
+    "promo": "src.features.promo",
+    "cluster": "src.features.cluster",
     "hist": "src.features.hist",
     "histm": "src.features.histm",
 }

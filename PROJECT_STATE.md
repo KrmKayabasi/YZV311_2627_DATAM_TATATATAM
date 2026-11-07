@@ -272,6 +272,101 @@ with history 0.7585 · no history 0.8016 · cart-active 28 d 0.7629 · no-histor
 | RQ2 | all-period totals only (counts, no windows/recency/days) | 14 | 0.72372 | 0.7104 / 0.7144 |
 | RQ2 | + temporal summaries (windows, recency, active days, gaps, momentum, ratios; no URL stats) | 158 | **0.77309** (+0.049) | 0.7543 / 0.7804 |
 
+## Phase 3b — paired acceptance rule, re-evaluation (2026-11-07)
+**Rule (AGENTS 4.1):** screen on seed 42 (Δ > 0 and ≥ 4/5 fold deltas > 0) → 3 seeds × 5 folds = 15 paired fold deltas vs the reference: accept if mean > 0, t > 2 and ≥ 11/15 positive. Decisions are stored in `experiments/log.csv` (`decision`, `paired_*`, `fold_std_delta`) and `experiments/phase3_state.json`. The reference reports were backfilled with per-seed fold AUCs by a deterministic re-run (OOF AUCs identical to the logged values).
+
+### Re-evaluation of the rejected Phase 3 families, all against `A_d_p3_prod_3s` (base + visit + prod), 3 seeds each
+| Candidate | Δ s42 (folds > 0) | paired mean Δ | t | positive / 15 | fold std Δ | Decision |
+|---|---|---|---|---|---|---|
+| bundle act_dd + search_raw | +0.00052 (3/5) | +0.00048 | 2.65 | **10/15** | −0.00016 | **not accepted**: screen fails (3/5) and 10/15 < 11 |
+| act_dd | −0.00011 (2/5) | +0.00015 | 1.20 | 10/15 | −0.00018 | rejected |
+| search_raw | +0.00029 (3/5) | **+0.00050** | **3.17** | **11/15** | −0.00020 | rejected by the screen (3/5 folds), although the paired criterion passes (borderline, **human decision**) |
+| buy_dd | −0.00018 (1/5) | +0.00008 | 0.56 | 7/15 | −0.00024 | rejected |
+| cart_raw | −0.00019 (2/5) | +0.00003 | 0.23 | 8/15 | −0.00012 | rejected |
+| btyd | −0.00026 (1/5) | −0.00006 | −0.48 | 6/15 | −0.00021 | rejected |
+
+- **A3:** the act_dd + search_raw bundle does **not** pass the new rule. Only 10 of 15 paired fold deltas are positive (11 needed), and seed 42 has only 3/5 positive folds. The whole bundle gain comes from search_raw: on top of prod, act_dd alone is t = 1.2. **The reference therefore stays `A_d_p3_prod_3s`** (dev OOF 0.78427 s42, 3-seed mean 0.78415). Phase 3b families are evaluated against it.
+- search_raw alone meets the acceptance criterion exactly at the limits (t 3.17, 11/15) but fails the seed-42 screen. It is not accepted under the rule as written.
+- Bookkeeping fix: the first version of `evaluate(force_3s=True)` ignored a failed screen and wrote `accept` for `A_d_p3_r_search_raw_3s`. The field was corrected to `reject_screen_paired_pass` (noted in the row), and the code was fixed.
+
+### LB submissions (dev fold-model averages, 80% of the data; CV–LB consistency check only)
+| exp_id | dev OOF s42 | 3-seed mean | file | LB |
+|---|---|---|---|---|
+| A_base4b | 0.77339 (all 262k, pre-protocol) | 0.77345 | `submissions/A_base4b_oof0.77339.csv` | pending |
+| A_d_p3_prod_3s | 0.78427 | 0.78415 | `submissions/A_d_p3_prod_3s_oof0.78427.csv` | pending |
+| A_d_p3_bundle2_3s (not accepted) | 0.78479 | 0.78464 | `submissions/A_d_p3_bundle2_3s_oof0.78479.csv` | pending |
+
+### Spike days (promo family), label-free
+Weekday-adjusted log-volume residuals of distinct buyers / visitors / add-to-cart users vs a centred 15-day rolling median (days < cutoff only); robust z ≥ 1.5 → **12 spike days, 7 periods**: 07-03, 08-01…08-03, 08-11…08-12, 08-23, 10-09, 10-23, **11-04…11-06**. Overlap with the 33 buy-duplication spike days (duplicates.json): 5 days (Jaccard 0.12). The duplication episodes are **not** traffic peaks, which is further evidence that they are a logging artifact (H1). The feature code does not use the duplication list. (A fixed ratio threshold of 1.25 flagged a single day; without the weekday adjustment the robust sd was 0.14, after it 0.058.)
+
+### Clusters (`notebooks/05_clusters.py` → `reports/clusters.json`)
+Validation = pairs of distinct ids co-occurring for the same user vs marginal-matched random pairs; P_co / P_rand = share in the same cluster; lift = P_co / P_rand; kappa = (P_co − P_rand) / (1 − P_rand).
+
+| Clustering | k | P_co | P_rand | lift | kappa | cluster size min / median / max |
+|---|---|---|---|---|---|---|
+| category (name codes, catalog) | 50 | 0.095 | 0.033 | 2.85 | 0.064 | 66 / 133 / 265 categories |
+| | **100** | 0.063 | 0.019 | **3.33** | 0.045 | 23 / 65 / 170 |
+| | 200 | 0.049 | 0.015 | 3.31 | 0.035 | 9 / 30 / 96 |
+| url (co-visitation, urls with ≥ 5 users) | **100** | 0.152 | 0.100 | **1.52** | **0.057** | 239 / 986 / 9,247 urls |
+| | 300 | 0.105 | 0.078 | 1.34 | 0.029 | 63 / 356 / 2,851 |
+| query (codes, non-default) | 100 | 0.074 | 0.013 | 5.70 | 0.062 | 1,254 / 5,586 / 19,514 queries |
+| | 300 | 0.046 | 0.005 | 8.33 | 0.040 | 457 / 1,824 / 7,740 |
+
+- **k choice:** categories k = 100. Lift peaks there (3.33 vs 3.31 at 200 and 2.85 at 50), so finer clusters add no purity; kappa mechanically favours coarse k. URLs: k = 100 is better on both lift and kappa. Queries: lift favours 300 and kappa favours 100. URL/query k (100 vs 300) is a family variant decided by CV.
+- 144,204 of 2,790,184 urls have ≥ 5 users and are used for the fit; the rest are folded into the SVD space and assigned to the nearest centroid.
+- **Stability for rare ids** (split-half correlation of the smoothed same-day buy rate, users split at random):
+
+| url popularity (users) | n urls | url-level rate | cluster-level rate |
+|---|---|---|---|
+| 2–4 | 367,434 | 0.09 | **0.93** |
+| 5–19 | 116,523 | 0.27 | **0.93** |
+| 20–99 | 24,361 | 0.62 | **0.93** |
+
+  Url-level statistics of rare urls are mostly noise; their cluster-level counterparts are stable.
+- Examples (category k = 100, url k = 100) are in `reports/clusters.json` (`examples_category`, `examples_url_k100`): the largest clusters with their top categories, and url clusters with the highest / lowest same-day buy rate.
+
+## Bilgi türlerinin toplam katkısı (total contribution of information types), `reports/total_contribution.json`
+Reference `A_d_p3_prod_3s` (base + visit + prod, 139 features, 3-seed mean **0.78415**). Each row removes one information type **completely** (every column derived from it) and re-runs 3 seeds on the same folds. Paired stats are over the 15 fold deltas. Segment Δ are for seed 42.
+
+| Removed information | cols removed | 3-seed mean | Δ | t | pos | with hist | no hist | inactive > 28 d | act Q1 (1 d) | Q2 | Q3 | Q4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| visit (all) | 65 | 0.76966 | **−0.01449** | −53.3 | 0/15 | −0.0029 | −0.0317 | −0.0285 | **−0.0259** | −0.0201 | −0.0176 | −0.0112 |
+| cart (add/remove) | 44 | 0.77008 | **−0.01407** | −67.5 | 0/15 | −0.0027 | −0.0301 | −0.0263 | −0.0153 | −0.0213 | −0.0236 | −0.0122 |
+| purchase | 50 | 0.77170 | **−0.01245** | −59.5 | 0/15 | **−0.0115** | −0.0132 | −0.0188 | −0.0101 | −0.0152 | −0.0179 | −0.0189 |
+| URL statistics only (visit_url_*) | 15 | 0.77437 | −0.00978 | −48.3 | 0/15 | −0.0016 | −0.0217 | −0.0185 | −0.0131 | −0.0119 | −0.0120 | −0.0081 |
+| search | 9 | 0.78045 | −0.00370 | −19.6 | 0/15 | −0.0007 | −0.0088 | −0.0066 | −0.0070 | −0.0066 | −0.0072 | −0.0032 |
+
+Removed columns (exact lists in the JSON):
+- **visit:** base visit_n, visit_days, visit_rec, visit_first, visit_n_w7, visit_n_w28, visit_rows, visit_urls, plus the whole visit family (57, including the 15 visit_url_*). act is not in the reference, so there are no act columns.
+- **cart:** base add_* (9) and remove_* (9); visit_url_addday_max / _mean / _max_w7 and visit_url_hi_addday_rec; the 22 prod features computed from buy+add(+remove): p_cats, p_cat_entropy, p_top_cat_share, p_svd00–11, p_sku_lpop_mean, p_sku_personal_share, p_sku_trend_mean/max_w14, p_cat_trend_mean_w14, p_name_ham_mean/max_last5. search family not in the reference.
+- **purchase:** base buy_* (11) and has_purchase_history; **all 31 prod features** (9 purchase-only: category cycle/overdue/repeat-rate; 22 mixed); visit_url_buyday_* (6) and visit_url_hi_buyday_rec.
+- **search:** base search_* (9). The search family is not in the reference.
+- **URL statistics:** the 15 visit_url_* columns.
+
+The 22 mixed prod features are removed in both the cart and the purchase rows, because they are derived from both. So these two rows overlap and their Δ are upper bounds for "cart alone" / "purchase alone". The overall-activity features (any_rec, any_first, act_days, any_n_w7) stay in every row.
+
+**Importance ≠ additional contribution.** This table measures how much the model loses when an information type is absent altogether, so no other column can stand in for it. The family-level results (Phase 3 tables, LOFO) measure what a family adds *on top of* everything already in the model. A type can therefore be very important here (cart: −0.014) while a new cart family adds nothing at the margin (cart_raw: t = 0.2).
+
+## Phase 3b — new families (B1 promo, B2 cluster), against `A_d_p3_prod_3s`
+Both families passed the leakage test (promo; cluster k100 and k300). All candidates were screened on seed 42; **none passed the screen** (Δ > 0 and ≥ 4/5 positive folds), so no 3-seed run was needed.
+
+| Candidate | n cols | Δ s42 | folds > 0 | Δ act Q1 (1 day) | Δ inactive > 28 d | Δ with hist | Δ no hist |
+|---|---|---|---|---|---|---|---|
+| promo (full) | 21 | −0.00032 | 1/5 | −0.00009 | +0.00007 | −0.00052 | +0.00017 |
+| promo: spike shares | 4 | −0.00023 | 2/5 | −0.00006 | −0.00051 | +0.00005 | −0.00047 |
+| promo: last two spike periods | 6 | −0.00026 | 1/5 | −0.00058 | −0.00002 | −0.00003 | −0.00041 |
+| promo: first-seen-on-spike, intensity ratio | 2 | −0.00027 | 2/5 | −0.00004 | −0.00025 | +0.00004 | −0.00038 |
+| promo: single-active-day context | 9 | −0.00014 | 1/5 | −0.00068 | +0.00035 | +0.00016 | −0.00029 |
+| cluster k100 (full) | 35 | −0.00023 | 1/5 | +0.00007 | −0.00051 | +0.00018 | −0.00059 |
+| cluster k300 (full) | 35 | −0.00017 | 2/5 | −0.00024 | +0.00017 | +0.00026 | −0.00051 |
+| cluster k300: category clusters | 9 | −0.00023 | 2/5 | −0.00039 | +0.00025 | +0.00004 | −0.00038 |
+| cluster k300: url clusters | 17 | −0.00049 | 1/5 | −0.00056 | −0.00033 | −0.00012 | −0.00080 |
+| cluster k300: query clusters | 9 | −0.00004 | 3/5 | −0.00014 | −0.00026 | −0.00001 | +0.00020 |
+
+- **Segments:** neither family helps the weak segments. For single-active-day users (Q1), the dedicated "one-day context" features give −0.0007, and nothing improves inactive > 28 d by more than +0.0004 (noise level).
+- **Interpretation:** the stable cluster-level statistics (split-half 0.93 vs 0.09 for rare urls) do not add to the id-level URL statistics already in the model; trees seem to obtain the same "high-intent page" signal from the url-level maxima. Promo exposure is largely a function of recency (the last spike period is 11-04…11-06), which the model already has.
+- **Common pattern:** every addition on top of base + visit + prod is slightly negative on seed 42 with the current LightGBM (lr 0.05, best iterations ≈ 110–200). Whether this is saturation or under-capacity is the first question for C1 (tuning), after which the rejected families (incl. search_raw, borderline) should be re-screened.
+
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
 - Phase 2: no reweighting of classes (AUC is prevalence-invariant). π̂ = 0.058 is used only for reporting.

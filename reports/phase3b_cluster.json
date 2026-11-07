@@ -1,0 +1,126 @@
+{
+ "ref": "A_d_p3_prod_3s",
+ "full": {
+  "cluster_k100": {
+   "name": "cluster_k100",
+   "extra": [
+    [
+     "cluster",
+     "k100"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00023492150530690648,
+    "fold_deltas_s42": [
+     -0.00104,
+     -0.00021,
+     -0.00039,
+     -0.00011,
+     0.00057
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "cluster_k300": {
+   "name": "cluster_k300",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00017392902684432165,
+    "fold_deltas_s42": [
+     -0.00069,
+     0.00027,
+     -0.00036,
+     -0.00034,
+     0.0002
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  }
+ },
+ "sub": {
+  "cat": {
+   "name": "cluster_k300_only_cat",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00022989766861469807,
+    "fold_deltas_s42": [
+     -0.00075,
+     0.0005,
+     -0.00095,
+     -0.00024,
+     0.00024
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 9
+  },
+  "url": {
+   "name": "cluster_k300_only_url",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.0004925044831444181,
+    "fold_deltas_s42": [
+     -0.00082,
+     -0.00075,
+     -0.0006,
+     -0.00102,
+     0.00073
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 17
+  },
+  "query": {
+   "name": "cluster_k300_only_query",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -4.2741179127059326e-05,
+    "fold_deltas_s42": [
+     -0.00124,
+     0.00019,
+     7e-05,
+     -0.00042,
+     0.00117
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 9
+  }
+ },
+ "best_variant": "k300"
+}
