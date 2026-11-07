@@ -1,0 +1,9 @@
+pandas
+numpy
+scipy
+seaborn
+matplotlib
+ipykernel
+pyarrow
+polars
+pyyaml
