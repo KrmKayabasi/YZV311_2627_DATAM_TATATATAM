@@ -1,1 +1,12 @@
 *.DS_Store
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/interim/
+data/features/
+models/
+submissions/
+*.zip
+.venv-cb/

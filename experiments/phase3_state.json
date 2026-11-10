@@ -1,0 +1,528 @@
+{
+ "specs": [
+  [
+   "base",
+   null
+  ],
+  [
+   "visit",
+   null
+  ],
+  [
+   "prod",
+   null
+  ],
+  [
+   "search",
+   "raw"
+  ]
+ ],
+ "ref_s42": "A_d_p3_prod_3s",
+ "ref_3s": "A_d_p3_prod_3s",
+ "history": [
+  {
+   "family": "cart",
+   "rejected": "\u0394 +0.00009 (raw) / +0.00004 (dd) vs A_d_base4: below the 0.0005 noise threshold; open-cart features univariately weak"
+  },
+  {
+   "family": "visit",
+   "variant": null,
+   "exp_id": "A_d_p3_visit_3s",
+   "seed_mean": 0.7831190295992126,
+   "delta_seed_mean": 0.0104800564044224
+  },
+  {
+   "family": "buy",
+   "rejected": "raw \u0394 -0.00008, dd \u0394 +0.00016 vs A_d_p3_visit (below noise); dd > raw by 0.00024, consistent with the H1 duplicate finding"
+  },
+  {
+   "family": "act",
+   "rejected": "dd: s42 \u0394 +0.00038 (all 5 folds >0), 3-seed mean \u0394 +0.00026 (seeds +0.00038/+0.00008/+0.00033) vs visit; raw \u0394 +0.00018; below noise. Revisit after tuning."
+  },
+  {
+   "family": "search",
+   "rejected": "raw: s42 \u0394 +0.00043, 3-seed mean \u0394 +0.00042 (seeds +0.00043/+0.00063/+0.00019); dd s42 \u0394 +0.00036; below noise; raw > dd (H2). Candidate for the borderline bundle."
+  },
+  {
+   "family": "prod",
+   "variant": null,
+   "exp_id": "A_d_p3_prod_3s",
+   "seed_mean": 0.7841521793009201,
+   "delta_seed_mean": 0.0010331497017074254
+  },
+  {
+   "family": "btyd",
+   "rejected": "\u0394 -0.00026 vs A_d_p3_prod (s42); BG/NBD a parameter at its lower bound"
+  },
+  {
+   "family": "bundle(act_dd+search_raw)",
+   "rejected": "3-seed mean \u0394 +0.00049 (seeds +0.00052/+0.00022/+0.00072), fold std 0.00117 vs 0.00157; just below the 0.0005 rule -> rejected for now, first candidate to retest after tuning (human may override)"
+  }
+ ],
+ "drop": [],
+ "track_b": {
+  "specs_extra": [],
+  "rejected": [
+   {
+    "family": "hist",
+    "delta_s42": -0.00018
+   },
+   {
+    "family": "histm",
+    "delta_s42": -8e-05
+   },
+   {
+    "family": "hist+histm",
+    "delta_s42": -3e-05
+   }
+  ],
+  "note": "hist_model_score univariate AUC 0.7765 but Spearman 0.944 with the Track A OOF score: redundant. Track B = Track A."
+ },
+ "ref": "A_d_p3_r_search_raw_3s",
+ "history_v2": [
+  {
+   "name": "r_act_dd",
+   "extra": [
+    [
+     "act",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "paired": {
+    "mean_delta": 0.00015493962468067225,
+    "t": 1.197685052273209,
+    "pos": 10,
+    "n": 15,
+    "fold_std_delta": -0.0001752750832134589,
+    "seed_oof_deltas": [
+     -0.00011,
+     0.0003,
+     0.00029
+    ],
+    "passed": false
+   },
+   "screen": {
+    "delta_s42": -0.00010681967690484573,
+    "fold_deltas_s42": [
+     -0.00097,
+     -0.00014,
+     0.00025,
+     -0.00021,
+     0.00047
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_paired"
+  },
+  {
+   "name": "r_search_raw",
+   "extra": [
+    [
+     "search",
+     "raw"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "paired": {
+    "mean_delta": 0.000495013957389201,
+    "t": 3.174677559821964,
+    "pos": 11,
+    "n": 15,
+    "fold_std_delta": -0.0001999240256514077,
+    "seed_oof_deltas": [
+     0.00029,
+     0.00057,
+     0.00059
+    ],
+    "passed": true
+   },
+   "screen": {
+    "delta_s42": 0.00029456189085397266,
+    "fold_deltas_s42": [
+     -0.00015,
+     0.00023,
+     -0.00033,
+     0.00061,
+     0.00114
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen_paired_pass"
+  },
+  {
+   "name": "r_buy_dd",
+   "extra": [
+    [
+     "buy",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "paired": {
+    "mean_delta": 7.919173714245886e-05,
+    "t": 0.5617120916776435,
+    "pos": 7,
+    "n": 15,
+    "fold_std_delta": -0.00024054808685256197,
+    "seed_oof_deltas": [
+     -0.00018,
+     0.00014,
+     0.00027
+    ],
+    "passed": false
+   },
+   "screen": {
+    "delta_s42": -0.0001838475977137266,
+    "fold_deltas_s42": [
+     -0.00108,
+     -0.00011,
+     -0.00032,
+     -0.0002,
+     0.00088
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_paired"
+  },
+  {
+   "name": "r_cart_raw",
+   "extra": [
+    [
+     "cart",
+     "raw"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "paired": {
+    "mean_delta": 3.3707157464202275e-05,
+    "t": 0.22751145859548663,
+    "pos": 8,
+    "n": 15,
+    "fold_std_delta": -0.00012152069997616785,
+    "seed_oof_deltas": [
+     -0.00019,
+     7e-05,
+     0.00026
+    ],
+    "passed": false
+   },
+   "screen": {
+    "delta_s42": -0.0001940481893302204,
+    "fold_deltas_s42": [
+     -0.00049,
+     -0.00118,
+     -0.00019,
+     0.00015,
+     0.00076
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_paired"
+  },
+  {
+   "name": "r_btyd",
+   "extra": [
+    [
+     "btyd",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "paired": {
+    "mean_delta": -6.219193609888763e-05,
+    "t": -0.48493631468856574,
+    "pos": 6,
+    "n": 15,
+    "fold_std_delta": -0.0002096749575091262,
+    "seed_oof_deltas": [
+     -0.00026,
+     -6e-05,
+     0.00019
+    ],
+    "passed": false
+   },
+   "screen": {
+    "delta_s42": -0.0002589046435081954,
+    "fold_deltas_s42": [
+     -0.00095,
+     -0.00026,
+     -0.00014,
+     -0.00037,
+     0.00038
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_paired"
+  },
+  {
+   "name": "promo",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00031803451960565887,
+    "fold_deltas_s42": [
+     -0.00089,
+     -0.00083,
+     -0.00015,
+     0.00038,
+     -7e-05
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "promo_only_share",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00023271453477924364,
+    "fold_deltas_s42": [
+     0.00023,
+     -0.00082,
+     -0.00024,
+     -0.00034,
+     7e-05
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "promo_only_last2",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00026494985455849385,
+    "fold_deltas_s42": [
+     -0.001,
+     -0.00029,
+     -0.00017,
+     0.00028,
+     -0.0001
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "promo_only_first_intensity",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00027345554911450964,
+    "fold_deltas_s42": [
+     -0.00124,
+     -0.00065,
+     -0.00029,
+     0.00049,
+     0.00046
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "promo_only_oneday",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00014153303983832632,
+    "fold_deltas_s42": [
+     -0.00075,
+     -6e-05,
+     -6e-05,
+     -0.00016,
+     0.00037
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k100",
+   "extra": [
+    [
+     "cluster",
+     "k100"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00023492150530690648,
+    "fold_deltas_s42": [
+     -0.00104,
+     -0.00021,
+     -0.00039,
+     -0.00011,
+     0.00057
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k300",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00017392902684432165,
+    "fold_deltas_s42": [
+     -0.00069,
+     0.00027,
+     -0.00036,
+     -0.00034,
+     0.0002
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k300_only_cat",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00022989766861469807,
+    "fold_deltas_s42": [
+     -0.00075,
+     0.0005,
+     -0.00095,
+     -0.00024,
+     0.00024
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k300_only_url",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.0004925044831444181,
+    "fold_deltas_s42": [
+     -0.00082,
+     -0.00075,
+     -0.0006,
+     -0.00102,
+     0.00073
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k300_only_query",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -4.2741179127059326e-05,
+    "fold_deltas_s42": [
+     -0.00124,
+     0.00019,
+     7e-05,
+     -0.00042,
+     0.00117
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "search_raw",
+   "decision": "accept",
+   "note": "rule clarified: paired test decides when 3 seeds exist",
+   "new_ref": "A_d_p3_r_search_raw_3s"
+  }
+ ],
+ "a3_bundle": {
+  "screen": {
+   "delta_s42": 0.0005162913371806743,
+   "fold_deltas_s42": [
+    -0.00032,
+    0.00101,
+    -0.00034,
+    0.00086,
+    0.00135
+   ],
+   "pos_s42": 3,
+   "passed": false
+  },
+  "paired": {
+   "mean_delta": 0.00048392062742341757,
+   "t": 2.6484008288295056,
+   "pos": 10,
+   "n": 15,
+   "fold_std_delta": -0.00015553177879133154,
+   "seed_oof_deltas": [
+    0.00052,
+    0.00022,
+    0.00072
+   ],
+   "passed": false
+  },
+  "decision": "not accepted"
+ }
+}

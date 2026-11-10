@@ -1,0 +1,34 @@
+{
+ "A_d_rq1_purchase_only": {
+  "oof_auc": 0.65324,
+  "fold_std": 0.00255,
+  "n_features": 56,
+  "with_hist": 0.7091,
+  "no_hist": 0.4986,
+  "runtime": 25.2
+ },
+ "A_d_rq1_plus_browse_cart_search": {
+  "oof_auc": 0.78365,
+  "fold_std": 0.00162,
+  "n_features": 235,
+  "with_hist": 0.7572,
+  "no_hist": 0.802,
+  "runtime": 55.2
+ },
+ "A_d_rq2_totals_only": {
+  "oof_auc": 0.72372,
+  "fold_std": 0.00216,
+  "n_features": 14,
+  "with_hist": 0.7104,
+  "no_hist": 0.7144,
+  "runtime": 29.1
+ },
+ "A_d_rq2_plus_temporal": {
+  "oof_auc": 0.77309,
+  "fold_std": 0.00181,
+  "n_features": 158,
+  "with_hist": 0.7543,
+  "no_hist": 0.7804,
+  "runtime": 50.6
+ }
+}

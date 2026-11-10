@@ -1,0 +1,127 @@
+{
+ "ref": "A_d_p3_prod_3s",
+ "full": {
+  "promo": {
+   "name": "promo",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00031803451960565887,
+    "fold_deltas_s42": [
+     -0.00089,
+     -0.00083,
+     -0.00015,
+     0.00038,
+     -7e-05
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  }
+ },
+ "sub": {
+  "share": {
+   "name": "promo_only_share",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00023271453477924364,
+    "fold_deltas_s42": [
+     0.00023,
+     -0.00082,
+     -0.00024,
+     -0.00034,
+     7e-05
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 4
+  },
+  "last2": {
+   "name": "promo_only_last2",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00026494985455849385,
+    "fold_deltas_s42": [
+     -0.001,
+     -0.00029,
+     -0.00017,
+     0.00028,
+     -0.0001
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 6
+  },
+  "first_intensity": {
+   "name": "promo_only_first_intensity",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00027345554911450964,
+    "fold_deltas_s42": [
+     -0.00124,
+     -0.00065,
+     -0.00029,
+     0.00049,
+     0.00046
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 2
+  },
+  "oneday": {
+   "name": "promo_only_oneday",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p3_prod_3s",
+   "screen": {
+    "delta_s42": -0.00014153303983832632,
+    "fold_deltas_s42": [
+     -0.00075,
+     -6e-05,
+     -6e-05,
+     -0.00016,
+     0.00037
+    ],
+    "pos_s42": 1,
+    "passed": false
+   },
+   "decision": "reject_screen",
+   "n_cols": 9
+  }
+ },
+ "best_variant": null
+}

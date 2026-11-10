@@ -1,0 +1,246 @@
+{
+ "category": {
+  "50": {
+   "P_co": 0.0949,
+   "P_rand": 0.03266,
+   "lift": 2.91,
+   "kappa": 0.0644,
+   "size_min_med_max": [
+    66,
+    133,
+    265
+   ]
+  },
+  "100": {
+   "P_co": 0.0636,
+   "P_rand": 0.01884,
+   "lift": 3.38,
+   "kappa": 0.0456,
+   "size_min_med_max": [
+    23,
+    65,
+    170
+   ]
+  },
+  "200": {
+   "P_co": 0.0491,
+   "P_rand": 0.01449,
+   "lift": 3.39,
+   "kappa": 0.0351,
+   "size_min_med_max": [
+    9,
+    30,
+    96
+   ]
+  }
+ },
+ "category_k_chosen": 100,
+ "url": {
+  "100": {
+   "P_co": 0.1519,
+   "P_rand": 0.09973,
+   "lift": 1.52,
+   "kappa": 0.058,
+   "size_min_med_max": [
+    239,
+    986,
+    9247
+   ]
+  },
+  "300": {
+   "P_co": 0.1053,
+   "P_rand": 0.07916,
+   "lift": 1.33,
+   "kappa": 0.0284,
+   "size_min_med_max": [
+    63,
+    356,
+    2851
+   ]
+  }
+ },
+ "query": {
+  "100": {
+   "P_co": 0.0746,
+   "P_rand": 0.01333,
+   "lift": 5.6,
+   "kappa": 0.0621,
+   "size_min_med_max": [
+    1254,
+    5586,
+    19514
+   ]
+  },
+  "300": {
+   "P_co": 0.0461,
+   "P_rand": 0.00528,
+   "lift": 8.73,
+   "kappa": 0.0411,
+   "size_min_med_max": [
+    457,
+    1824,
+    7740
+   ]
+  }
+ },
+ "url_k_chosen": 100,
+ "query_k_chosen": 300,
+ "selection_rule": "smallest k with lift >= 0.98 * max lift on the grid (lift saturation); kappa reported only",
+ "examples_category": [
+  {
+   "cluster": 42,
+   "n_cats_in_cluster": 63,
+   "buys": 25553,
+   "top_cats(buys)": [
+    [
+     "456",
+     6458
+    ],
+    [
+     "1587",
+     3078
+    ],
+    [
+     "1005",
+     3032
+    ]
+   ]
+  },
+  {
+   "cluster": 18,
+   "n_cats_in_cluster": 99,
+   "buys": 21226,
+   "top_cats(buys)": [
+    [
+     "5622",
+     2164
+    ],
+    [
+     "1420",
+     1969
+    ],
+    [
+     "6752",
+     1271
+    ]
+   ]
+  },
+  {
+   "cluster": 91,
+   "n_cats_in_cluster": 94,
+   "buys": 19143,
+   "top_cats(buys)": [
+    [
+     "5418",
+     10658
+    ],
+    [
+     "944",
+     2408
+    ],
+    [
+     "4678",
+     1575
+    ]
+   ]
+  },
+  {
+   "cluster": 11,
+   "n_cats_in_cluster": 56,
+   "buys": 18832,
+   "top_cats(buys)": [
+    [
+     "5998",
+     10447
+    ],
+    [
+     "6557",
+     1459
+    ],
+    [
+     "4814",
+     1257
+    ]
+   ]
+  }
+ ],
+ "examples_url_k100": {
+  "largest": [
+   {
+    "ucl": 75,
+    "n_urls": 128086,
+    "visit_days": 2493923,
+    "same_day_buy_rate": 0.3277446817724525
+   },
+   {
+    "ucl": 51,
+    "n_urls": 262935,
+    "visit_days": 467193,
+    "same_day_buy_rate": 0.28593750334444223
+   },
+   {
+    "ucl": 55,
+    "n_urls": 133588,
+    "visit_days": 443167,
+    "same_day_buy_rate": 0.1608558398978263
+   }
+  ],
+  "highest_buy_rate(>=1000 visit-days)": [
+   {
+    "ucl": 11,
+    "n_urls": 18743,
+    "visit_days": 34031,
+    "same_day_buy_rate": 0.3468308307131733
+   },
+   {
+    "ucl": 75,
+    "n_urls": 128086,
+    "visit_days": 2493923,
+    "same_day_buy_rate": 0.3277446817724525
+   },
+   {
+    "ucl": 18,
+    "n_urls": 16954,
+    "visit_days": 34640,
+    "same_day_buy_rate": 0.3251443418013857
+   }
+  ],
+  "lowest_buy_rate(>=1000 visit-days)": [
+   {
+    "ucl": 0,
+    "n_urls": 44612,
+    "visit_days": 58262,
+    "same_day_buy_rate": 0.09383474648999347
+   },
+   {
+    "ucl": 27,
+    "n_urls": 23436,
+    "visit_days": 61963,
+    "same_day_buy_rate": 0.13945419040395074
+   },
+   {
+    "ucl": 35,
+    "n_urls": 52088,
+    "visit_days": 176426,
+    "same_day_buy_rate": 0.1498078514504665
+   }
+  ]
+ },
+ "stability_split_half_corr": {
+  "nu_2_5": {
+   "url": 0.089,
+   "cluster": 0.928,
+   "n_urls": 367434
+  },
+  "nu_5_20": {
+   "url": 0.273,
+   "cluster": 0.932,
+   "n_urls": 116523
+  },
+  "nu_20_100": {
+   "url": 0.621,
+   "cluster": 0.936,
+   "n_urls": 24361
+  }
+ }
+}

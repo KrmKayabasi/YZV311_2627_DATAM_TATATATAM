@@ -1,0 +1,140 @@
+{
+ "base": {
+  "oof_without": 0.7757690056857112,
+  "delta_when_removed": -0.008505951126028255,
+  "segments": {
+   "with_hist": {
+    "auc": 0.75315,
+    "delta": -0.00531
+   },
+   "no_hist": {
+    "auc": 0.78825,
+    "delta": -0.01338
+   },
+   "cart_active_w28": {
+    "auc": 0.75499,
+    "delta": -0.0079
+   },
+   "no_hist_cart_user": {
+    "auc": 0.81606,
+    "delta": -0.01113
+   },
+   "visit_only": {
+    "auc": 0.75089,
+    "delta": -0.00809
+   },
+   "inactive_28d": {
+    "auc": 0.6965,
+    "delta": -0.01273
+   },
+   "act_days_Q1(<=1)": {
+    "auc": 0.68778,
+    "delta": -0.01015
+   },
+   "act_days_Q2(1,2]": {
+    "auc": 0.72987,
+    "delta": -0.0108
+   },
+   "act_days_Q3(2,6]": {
+    "auc": 0.73686,
+    "delta": -0.01566
+   },
+   "act_days_Q4(>6)": {
+    "auc": 0.74758,
+    "delta": -0.00913
+   }
+  }
+ },
+ "visit": {
+  "oof_without": 0.7737859030426097,
+  "delta_when_removed": -0.010489053769129675,
+  "segments": {
+   "with_hist": {
+    "auc": 0.75641,
+    "delta": -0.00205
+   },
+   "no_hist": {
+    "auc": 0.77954,
+    "delta": -0.02209
+   },
+   "cart_active_w28": {
+    "auc": 0.7541,
+    "delta": -0.00879
+   },
+   "no_hist_cart_user": {
+    "auc": 0.79382,
+    "delta": -0.03337
+   },
+   "visit_only": {
+    "auc": 0.74632,
+    "delta": -0.01266
+   },
+   "inactive_28d": {
+    "auc": 0.68974,
+    "delta": -0.01948
+   },
+   "act_days_Q1(<=1)": {
+    "auc": 0.68394,
+    "delta": -0.01399
+   },
+   "act_days_Q2(1,2]": {
+    "auc": 0.72843,
+    "delta": -0.01224
+   },
+   "act_days_Q3(2,6]": {
+    "auc": 0.74071,
+    "delta": -0.01181
+   },
+   "act_days_Q4(>6)": {
+    "auc": 0.7472,
+    "delta": -0.00951
+   }
+  }
+ },
+ "prod": {
+  "oof_without": 0.7830277267744485,
+  "delta_when_removed": -0.0012472300372908807,
+  "segments": {
+   "with_hist": {
+    "auc": 0.75626,
+    "delta": -0.0022
+   },
+   "no_hist": {
+    "auc": 0.80147,
+    "delta": -0.00016
+   },
+   "cart_active_w28": {
+    "auc": 0.76253,
+    "delta": -0.00035
+   },
+   "no_hist_cart_user": {
+    "auc": 0.82851,
+    "delta": 0.00132
+   },
+   "visit_only": {
+    "auc": 0.75811,
+    "delta": -0.00087
+   },
+   "inactive_28d": {
+    "auc": 0.70708,
+    "delta": -0.00215
+   },
+   "act_days_Q1(<=1)": {
+    "auc": 0.69563,
+    "delta": -0.0023
+   },
+   "act_days_Q2(1,2]": {
+    "auc": 0.73833,
+    "delta": -0.00234
+   },
+   "act_days_Q3(2,6]": {
+    "auc": 0.75013,
+    "delta": -0.0024
+   },
+   "act_days_Q4(>6)": {
+    "auc": 0.75666,
+    "delta": -5e-05
+   }
+  }
+ }
+}
