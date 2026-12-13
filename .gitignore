@@ -10,3 +10,4 @@ models/
 submissions/
 *.zip
 .venv-cb/
+experiments/optuna_live/
