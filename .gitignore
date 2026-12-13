@@ -10,3 +10,12 @@ models/
 submissions/
 *.zip
 .venv-cb/
+
+# local leftovers (WP-08): root-level copies of data/raw/users/*.csv, the local interim-report workspace
+/data/*.csv
+/interim_report/
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.synctex.gz
