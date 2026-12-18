@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last update: 2026-11-07. Phases 1–3 and Phase 3b (stages A–B) done. Waiting for LB scores and the human's go-ahead for stage C (tuning, model diversity, blend)._
+_Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM tuning) done; the tuned LightGBM `A_d_p4_lgbm_top1_3s` is the new Track A reference (`experiments/phase4_state.json["lgbm"]`)._
 
 ## Status
 | Phase | State |
@@ -9,7 +9,8 @@ _Last update: 2026-11-07. Phases 1–3 and Phase 3b (stages A–B) done. Waiting
 | 2. Validation design + baselines | **done** (`src/cv.py`, `src/features/base.py`, `src/baselines.py`, `src/adversarial.py`, `src/report_metrics.py`) |
 | 3. Feature families | **done**: all families built, leakage-tested, evaluated; see "Phase 3" below |
 | 3b. Paired rule, total contribution, promo, cluster | **done** (no new family accepted) |
-| 4–5 | not started |
+| 4. Modelling (stage C) | **in progress**: WP-01 LightGBM tuning done; WP-02 (re-screen) and WP-04/05/06 (xgb, cat, rf) next |
+| 5. Report | not started |
 
 **Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
@@ -428,6 +429,20 @@ The pure losses are small: each single event type is largely substitutable by th
 - **LB gain (+0.0116) ≥ 0.006 and ≈ the CV gain (+0.0107 to +0.0115; vs the dev-only `A_d_base4`, +0.0115).** The URL statistics and the other Phase 3 features carry over to the test users. → Proceed to Section 2.
 - Both LB scores are ~0.003 below CV. That is within public-LB noise (±0.002) plus the expected effect of fold-model averages trained on 80% of the data. The gap does not grow with the stronger model.
 
+## Phase 4 / WP-01 — LightGBM tuning (2026-12-13 … 2026-12-18)
+- Optuna TPE, 80 trials (0 pruned), dev users, fold_s42, lr 0.05, inner 10% ES, 173 features (base + visit + prod + search_raw); `reports/tuning/lgbm.json`, log row `A_d_tune_lgbm_n80`. Best trial #60: **0.78480** (was 0.78477 after 55 trials; the search has plateaued). This search-fold AUC is optimistically biased; only the 3-seed numbers below go into report tables.
+- Top-3 configurations confirmed at lr 0.02, 3 seeds × 5 folds, paired vs `A_d_p3_r_search_raw_3s` (untuned, lr 0.05, nl63; 3-seed mean 0.78464):
+
+| exp_id | trial | num_leaves | OOF s42 | 3-seed mean | paired Δ | t | pos | best_iters (s42) | runtime |
+|---|---|---|---|---|---|---|---|---|---|
+| **A_d_p4_lgbm_top1_3s** | 60 | 207 | 0.78505 | **0.78528** | +0.00062 | 5.41 | 13/15 | 939, 1373, 488, 704, 738 | 211 s |
+| A_d_p4_lgbm_top2_3s | 16 | 237 | 0.78490 | 0.78520 | +0.00054 | 5.20 | 14/15 | 1193, 949, 601, 834, 836 | 222 s |
+| A_d_p4_lgbm_top3_3s | 68 | 181 | 0.78478 | 0.78511 | +0.00046 | 3.55 | 13/15 | 754, 1137, 371, 685, 714 | 188 s |
+
+- All three pass the paired rule; the differences between them (≤ 0.00017) are within noise. Winner by 3-seed mean: **top1** → `phase4_state.json["lgbm"]`, the reference for WP-02, WP-04/05/06 and WP-09. Segment AUC (top1, s42): with purchase history 0.7594, without 0.8026.
+- Part of the gain likely comes from the lower final learning rate (0.02 vs 0.05) rather than from the tuned tree shape; not separated (not needed for the decision).
+- `src.phase4 confirm_lgbm` is now resumable: a config whose report already exists is reused instead of retrained (the log is append-only).
+
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
 - Phase 2: no reweighting of classes (AUC is prevalence-invariant). π̂ = 0.058 is used only for reporting.
@@ -437,7 +452,7 @@ The pure losses are small: each single event type is largely substitutable by th
 - Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans in AGENTS.md 0.1 need another machine or CPU fallbacks.
 
 ## Next ideas (ranked) — stage C, after approval
-1. C1 LightGBM tuning (Optuna, 80 trials, dev fold_s42, lr 0.05; top 3 configurations confirmed at lr 0.02 on 3 seeds). Then re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).
+1. ~~C1 LightGBM tuning~~ done (WP-01, see above). WP-02: re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).
 2. C2 CatBoost / XGBoost with the same folds, inner early stopping and an equal Optuna budget; CatBoost with low-cardinality categoricals (main category cluster / main url cluster).
 3. C3 rank-average blend (weights on dev OOF, grid step 0.1) tested with the paired rule; LR stacking only if it beats rank averaging.
 4. Final (with approval): `src/final.holdout_eval` once, `src/final.fit_full_predict` on all labelled users.
