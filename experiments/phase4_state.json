@@ -1,6 +1,6 @@
 {
  "lgbm": {
-  "exp": "A_d_p4_lgbm_top1_3s",
+  "exp": "A_d_p4t_act_dd_3s",
   "params": {
    "objective": "binary",
    "learning_rate": 0.02,
@@ -20,7 +20,8 @@
    "extra_trees": false,
    "max_bin": 255
   },
-  "seed_mean": 0.7852836037897561
+  "seed_mean": 0.7854863365877374,
+  "note": "same config as A_d_p4_lgbm_top1_3s (tuned #1, lr 0.02, 3 seeds, saved) on the frozen set; confirm_lgbm not re-run: the winning config already has a 3-seed run on the new set, and re-ranking top-2/3 on +65 features would reopen tuning after the freeze."
  },
  "confirm_lgbm": {
   "ref": "A_d_p3_r_search_raw_3s",
@@ -159,5 +160,277 @@
    }
   ],
   "best": "A_d_p4_lgbm_top1_3s"
+ },
+ "retest": {
+  "act_dd": {
+   "name": "act_dd",
+   "extra": [
+    [
+     "act",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0003701748025987106,
+    "fold_deltas_s42": [
+     0.00034,
+     0.00038,
+     0.00034,
+     0.00079,
+     3e-05
+    ],
+    "pos_s42": 5,
+    "passed": true
+   },
+   "paired": {
+    "mean_delta": 0.00019974155055515474,
+    "t": 2.234123303221105,
+    "pos": 11,
+    "n": 15,
+    "fold_std_delta": 4.243123017971582e-05,
+    "seed_oof_deltas": [
+     0.00037,
+     4e-05,
+     0.0002
+    ],
+    "passed": true
+   },
+   "decision": "accept"
+  },
+  "buy_dd": {
+   "name": "buy_dd",
+   "extra": [
+    [
+     "buy",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -5.872173869381214e-07,
+    "fold_deltas_s42": [
+     -0.0,
+     0.00015,
+     -0.0002,
+     0.00015,
+     -0.00011
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "cart_raw": {
+   "name": "cart_raw",
+   "extra": [
+    [
+     "cart",
+     "raw"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 2.313266827402849e-05,
+    "fold_deltas_s42": [
+     0.0002,
+     -0.00021,
+     -1e-05,
+     7e-05,
+     4e-05
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "btyd": {
+   "name": "btyd",
+   "extra": [
+    [
+     "btyd",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 2.111579693453436e-05,
+    "fold_deltas_s42": [
+     -0.00033,
+     0.00024,
+     0.00024,
+     -0.00027,
+     0.00021
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "promo": {
+   "name": "promo",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 5.304812391671021e-05,
+    "fold_deltas_s42": [
+     0.00016,
+     -0.0001,
+     -0.00016,
+     0.00027,
+     0.0001
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "cluster_k100": {
+   "name": "cluster_k100",
+   "extra": [
+    [
+     "cluster",
+     "k100"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -0.0002567779355024946,
+    "fold_deltas_s42": [
+     -0.00089,
+     0.00038,
+     0.00042,
+     -0.0007,
+     -0.00042
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "cluster_k300": {
+   "name": "cluster_k300",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -8.704843716633714e-05,
+    "fold_deltas_s42": [
+     -0.00034,
+     4e-05,
+     0.00035,
+     -0.00034,
+     -0.00017
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "hist": {
+   "name": "hist",
+   "extra": [
+    [
+     "hist",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -0.00015984213672060044,
+    "fold_deltas_s42": [
+     -0.00027,
+     -6e-05,
+     1e-05,
+     -0.00064,
+     0.00014
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "histm": {
+   "name": "histm",
+   "extra": [
+    [
+     "histm",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0003781643003695212,
+    "fold_deltas_s42": [
+     -0.00022,
+     -0.00019,
+     0.00066,
+     0.00058,
+     0.0011
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  "hist_histm": {
+   "name": "hist_histm",
+   "extra": [
+    [
+     "hist",
+     null
+    ],
+    [
+     "histm",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0004656567762520991,
+    "fold_deltas_s42": [
+     -6e-05,
+     -9e-05,
+     0.00098,
+     0.0005,
+     0.00101
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  }
+ },
+ "lgbm_pre_freeze": {
+  "exp": "A_d_p4_lgbm_top1_3s",
+  "params": {
+   "objective": "binary",
+   "learning_rate": 0.02,
+   "num_leaves": 207,
+   "min_child_samples": 251,
+   "feature_fraction": 0.3829181637475182,
+   "bagging_fraction": 0.8810734619152318,
+   "bagging_freq": 1,
+   "lambda_l2": 3.084656525333742,
+   "n_jobs": 10,
+   "verbose": -1,
+   "deterministic": true,
+   "force_row_wise": true,
+   "min_sum_hessian_in_leaf": 0.012451723928759173,
+   "lambda_l1": 0.1086770009351783,
+   "max_depth": 6,
+   "extra_trees": false,
+   "max_bin": 255
+  },
+  "seed_mean": 0.7852836037897561
  }
 }

@@ -1,0 +1,453 @@
+{
+ "exp_id": "B_d_p4t_hist_histm",
+ "oof_auc": 0.7855159282207168,
+ "fold_std": 0.0016099130210298815,
+ "fold_aucs": [
+  0.7876577709845628,
+  0.7833367540416502,
+  0.7858164207552658,
+  0.7841536006654606,
+  0.7868138010431199
+ ],
+ "oof_auc_seeds": [
+  0.7855159282207168
+ ],
+ "fold_aucs_by_seed": {
+  "42": [
+   0.7876577709845628,
+   0.7833367540416502,
+   0.7858164207552658,
+   0.7841536006654606,
+   0.7868138010431199
+  ]
+ },
+ "fold_std_by_seed": {
+  "42": 0.0016099130210298815
+ },
+ "gain_by_seed": {
+  "42": {
+   "buy_n": 0.001206,
+   "buy_days": 0.031531,
+   "buy_rec": 0.003384,
+   "buy_first": 0.004634,
+   "buy_n_w7": 0.000113,
+   "buy_n_w28": 0.000296,
+   "buy_n_dd": 0.006739,
+   "buy_n_dd_w7": 7.1e-05,
+   "buy_n_dd_w28": 0.001144,
+   "add_n": 0.001213,
+   "add_days": 0.00333,
+   "add_rec": 0.005732,
+   "add_first": 0.003725,
+   "add_n_w7": 0.000475,
+   "add_n_w28": 0.000333,
+   "add_n_dd": 0.000526,
+   "add_n_dd_w7": 0.000567,
+   "add_n_dd_w28": 0.000816,
+   "remove_n": 0.001324,
+   "remove_days": 0.000675,
+   "remove_rec": 0.003663,
+   "remove_first": 0.003446,
+   "remove_n_w7": 5.9e-05,
+   "remove_n_w28": 0.000556,
+   "remove_n_dd": 0.000605,
+   "remove_n_dd_w7": 4.7e-05,
+   "remove_n_dd_w28": 0.000162,
+   "search_n": 0.000533,
+   "search_days": 0.000372,
+   "search_rec": 0.002628,
+   "search_first": 0.001678,
+   "search_n_w7": 0.000578,
+   "search_n_w28": 0.000537,
+   "search_n_dd": 0.000317,
+   "search_n_dd_w7": 6.7e-05,
+   "search_n_dd_w28": 0.000174,
+   "visit_n": 0.001278,
+   "visit_days": 0.000828,
+   "visit_rec": 0.011672,
+   "visit_first": 0.002881,
+   "visit_n_w7": 0.001272,
+   "visit_n_w28": 0.004454,
+   "visit_rows": 0.000959,
+   "visit_urls": 0.001263,
+   "buy_skus": 0.002839,
+   "buy_price_mean": 0.006427,
+   "any_rec": 0.070489,
+   "any_first": 0.004254,
+   "act_days": 0.002187,
+   "any_n_w7": 0.007534,
+   "has_purchase_history": 0.0,
+   "visit_cnt_w1": 0.001318,
+   "visit_cnt_w2": 0.000762,
+   "visit_cnt_w3": 0.001188,
+   "visit_cnt_w4": 0.00119,
+   "visit_cnt_w7": 0.000527,
+   "visit_cnt_w14": 0.009269,
+   "visit_cnt_w28": 0.003146,
+   "visit_cnt_w56": 0.000809,
+   "visit_days_w2": 0.000245,
+   "visit_days_w3": 0.000137,
+   "visit_days_w4": 0.000539,
+   "visit_days_w7": 0.000467,
+   "visit_days_w14": 0.003693,
+   "visit_days_w28": 0.029012,
+   "visit_days_w56": 0.002395,
+   "visit_urls_w1": 0.000125,
+   "visit_urls_w2": 0.000142,
+   "visit_urls_w3": 0.000171,
+   "visit_urls_w4": 0.000177,
+   "visit_urls_w7": 0.000317,
+   "visit_urls_w14": 0.00274,
+   "visit_urls_w28": 0.000382,
+   "visit_urls_w56": 0.001053,
+   "visit_mom_2v28": 0.001304,
+   "visit_mom_4v28": 0.001365,
+   "visit_mom_7v28": 0.001938,
+   "visit_mom_14v42": 0.003255,
+   "visit_cnt_per_day": 0.002441,
+   "visit_cnt_max_day": 0.001927,
+   "visit_urls_per_day": 0.00218,
+   "visit_cnt_last_day": 0.001352,
+   "visit_gap_mean": 0.002721,
+   "visit_gap_med": 0.001528,
+   "visit_gap_std": 0.002426,
+   "visit_gap_min": 0.000669,
+   "visit_gap_max": 0.003726,
+   "visit_gap_last": 0.001637,
+   "visit_rec2": 0.043226,
+   "visit_gap_cv": 0.002628,
+   "visit_overdue_med": 0.003071,
+   "visit_overdue_mean": 0.005618,
+   "visit_rec_minus_gap": 0.01754,
+   "visit_url_lpop_mean": 0.003871,
+   "visit_url_lpop_mean_w7": 0.008496,
+   "visit_url_personal_share": 0.003301,
+   "visit_url_popular_share": 0.00329,
+   "visit_url_buyday_max": 0.005565,
+   "visit_url_buyday_mean": 0.003277,
+   "visit_url_buyday_wmean": 0.003172,
+   "visit_url_buyday_max_w7": 0.003843,
+   "visit_url_buyday_mean_w7": 0.001702,
+   "visit_url_buyday_max_w28": 0.002886,
+   "visit_url_addday_max": 0.011925,
+   "visit_url_addday_mean": 0.002698,
+   "visit_url_addday_max_w7": 0.003383,
+   "visit_url_hi_buyday_rec": 0.002999,
+   "visit_url_hi_addday_rec": 0.002929,
+   "p_cats": 0.006042,
+   "p_cat_entropy": 0.012583,
+   "p_top_cat_share": 0.009731,
+   "p_cat_overdue_min": 0.004373,
+   "p_cat_overdue_closest1": 0.005605,
+   "p_fast_cat_share": 0.00101,
+   "p_cat_repeat_rate_mean": 0.005254,
+   "p_cat_repeat_rate_max": 0.007389,
+   "p_cat_cycle_min": 0.003462,
+   "p_main_cat_cycle": 0.004595,
+   "p_main_cat_overdue": 0.00311,
+   "p_main_cat_repeat_rate": 0.006669,
+   "p_sku_lpop_mean": 0.002442,
+   "p_sku_personal_share": 0.001026,
+   "p_sku_trend_mean_w14": 0.001392,
+   "p_sku_trend_max_w14": 0.001369,
+   "p_cat_trend_mean_w14": 0.001331,
+   "p_name_ham_mean_last5": 0.002197,
+   "p_name_ham_max_last5": 0.001017,
+   "p_svd00": 0.002218,
+   "p_svd01": 0.001969,
+   "p_svd02": 0.003532,
+   "p_svd03": 0.005206,
+   "p_svd04": 0.002279,
+   "p_svd05": 0.002419,
+   "p_svd06": 0.003725,
+   "p_svd07": 0.002482,
+   "p_svd08": 0.002052,
+   "p_svd09": 0.001848,
+   "p_svd10": 0.002142,
+   "p_svd11": 0.002369,
+   "s_n_w1": 0.000262,
+   "s_n_w2": 0.00017,
+   "s_n_w4": 0.000195,
+   "s_n_w7": 0.000254,
+   "s_n_w14": 0.000292,
+   "s_n_w28": 0.000286,
+   "s_n_w56": 0.000384,
+   "s_nd_n_w7": 4.7e-05,
+   "s_nd_n_w28": 0.000189,
+   "s_nd_distinct_w7": 1.9e-05,
+   "s_nd_distinct_w28": 9.4e-05,
+   "s_nd_distinct_w140": 0.000187,
+   "s_days_w7": 0.000286,
+   "s_days_w28": 0.000425,
+   "s_default_n": 0.001062,
+   "s_default_share": 0.003694,
+   "s_nd_rec": 0.002645,
+   "s_default_rec": 0.00652,
+   "s_nd_first": 0.003611,
+   "s_nd_diversity": 0.001636,
+   "s_requery_share": 0.001253,
+   "s_max_repeat": 0.001255,
+   "s_q_lpop_mean": 0.001084,
+   "s_q_personal_share": 0.000866,
+   "s_q_lpop_last": 0.0011,
+   "s_q_buyday_max": 0.002317,
+   "s_q_buyday_mean": 0.001821,
+   "s_q_buyday_max_w7": 0.000242,
+   "s_q_addday_max": 0.002121,
+   "s_q_addday_mean": 0.002049,
+   "s_q_addday_max_w7": 0.000248,
+   "s_ham_mean_last5": 0.000911,
+   "s_ham_max_last5": 0.000595,
+   "s_ham_last2": 0.000357,
+   "hist_user_rate": 0.003286,
+   "hist_user_windows": 0.000632,
+   "hist_user_pos": 0.001555,
+   "hist_user_rate_decay": 0.013595,
+   "hist_user_last_window": 7.4e-05,
+   "hist_user_rate_last4": 0.002544,
+   "hist_url_max_w7": 0.000992,
+   "hist_url_mean_w7": 0.001996,
+   "hist_url_max_w28": 0.00185,
+   "hist_url_mean_w28": 0.002114,
+   "hist_url_mean": 0.004102,
+   "hist_q_max_w28": 0.000371,
+   "hist_q_mean": 0.001379,
+   "hist_model_score": 0.388913
+  }
+ },
+ "oof_auc_seed_mean": 0.7855159282207168,
+ "best_iters": [
+  625,
+  1188,
+  537,
+  832,
+  492
+ ],
+ "segments": {
+  "with_hist": {
+   "auc": 0.759401752494129,
+   "n": 111543,
+   "pos_rate": 0.2422832450265817
+  },
+  "no_hist": {
+   "auc": 0.803502574835107,
+   "n": 98117,
+   "pos_rate": 0.1519308580572174
+  },
+  "cart_active_w28": {
+   "auc": 0.7651738374027103,
+   "n": 43099,
+   "pos_rate": 0.3727000626464651
+  },
+  "no_hist_cart_user": {
+   "auc": 0.8301525575450021,
+   "n": 43211,
+   "pos_rate": 0.12304737219689431
+  },
+  "visit_only": {
+   "auc": 0.7594079236731421,
+   "n": 41776,
+   "pos_rate": 0.19042033703561853
+  },
+  "inactive_28d": {
+   "auc": 0.7105418223639768,
+   "n": 111972,
+   "pos_rate": 0.10177544386096524
+  },
+  "act_days_Q1(<=1)": {
+   "auc": 0.6995300917356879,
+   "n": 79214,
+   "pos_rate": 0.10435024111899412
+  },
+  "act_days_Q2(1,2]": {
+   "auc": 0.7438231375933679,
+   "n": 29585,
+   "pos_rate": 0.15967551123880344
+  },
+  "act_days_Q3(2,6]": {
+   "auc": 0.7539906449461443,
+   "n": 50461,
+   "pos_rate": 0.20824002695150712
+  },
+  "act_days_Q4(>6)": {
+   "auc": 0.7589763310481691,
+   "n": 50400,
+   "pos_rate": 0.3657539682539683
+  }
+ },
+ "n_features": 187,
+ "top_gain": [
+  [
+   "hist_model_score",
+   0.38891
+  ],
+  [
+   "any_rec",
+   0.07049
+  ],
+  [
+   "visit_rec2",
+   0.04323
+  ],
+  [
+   "buy_days",
+   0.03153
+  ],
+  [
+   "visit_days_w28",
+   0.02901
+  ],
+  [
+   "visit_rec_minus_gap",
+   0.01754
+  ],
+  [
+   "hist_user_rate_decay",
+   0.0136
+  ],
+  [
+   "p_cat_entropy",
+   0.01258
+  ],
+  [
+   "visit_url_addday_max",
+   0.01193
+  ],
+  [
+   "visit_rec",
+   0.01167
+  ],
+  [
+   "p_top_cat_share",
+   0.00973
+  ],
+  [
+   "visit_cnt_w14",
+   0.00927
+  ],
+  [
+   "visit_url_lpop_mean_w7",
+   0.0085
+  ],
+  [
+   "any_n_w7",
+   0.00753
+  ],
+  [
+   "p_cat_repeat_rate_max",
+   0.00739
+  ],
+  [
+   "buy_n_dd",
+   0.00674
+  ],
+  [
+   "p_main_cat_repeat_rate",
+   0.00667
+  ],
+  [
+   "s_default_rec",
+   0.00652
+  ],
+  [
+   "buy_price_mean",
+   0.00643
+  ],
+  [
+   "p_cats",
+   0.00604
+  ],
+  [
+   "add_rec",
+   0.00573
+  ],
+  [
+   "visit_overdue_mean",
+   0.00562
+  ],
+  [
+   "p_cat_overdue_closest1",
+   0.00561
+  ],
+  [
+   "visit_url_buyday_max",
+   0.00556
+  ],
+  [
+   "p_cat_repeat_rate_mean",
+   0.00525
+  ],
+  [
+   "p_svd03",
+   0.00521
+  ],
+  [
+   "buy_first",
+   0.00463
+  ],
+  [
+   "p_main_cat_cycle",
+   0.0046
+  ],
+  [
+   "visit_n_w28",
+   0.00445
+  ],
+  [
+   "p_cat_overdue_min",
+   0.00437
+  ]
+ ],
+ "specs": [
+  [
+   "base",
+   null
+  ],
+  [
+   "visit",
+   null
+  ],
+  [
+   "prod",
+   null
+  ],
+  [
+   "search",
+   "raw"
+  ],
+  [
+   "hist",
+   null
+  ],
+  [
+   "histm",
+   null
+  ]
+ ],
+ "model": "lgbm",
+ "cat_cols": [],
+ "params": {
+  "objective": "binary",
+  "learning_rate": 0.02,
+  "num_leaves": 207,
+  "min_child_samples": 251,
+  "feature_fraction": 0.3829181637475182,
+  "bagging_fraction": 0.8810734619152318,
+  "bagging_freq": 1,
+  "lambda_l2": 3.084656525333742,
+  "n_jobs": 10,
+  "verbose": -1,
+  "deterministic": true,
+  "force_row_wise": true,
+  "min_sum_hessian_in_leaf": 0.012451723928759173,
+  "lambda_l1": 0.1086770009351783,
+  "max_depth": 6,
+  "extra_trees": false,
+  "max_bin": 255
+ },
+ "test_mean": 0.1724165640186264,
+ "oof_mean": 0.19998034840227683,
+ "n_dev": 209660,
+ "protocol": "dev-only CV, inner 10% ES",
+ "train_runtime_sec": 110.3
+}

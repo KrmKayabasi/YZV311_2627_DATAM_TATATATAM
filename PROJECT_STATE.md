@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM tuning) done; the tuned LightGBM `A_d_p4_lgbm_top1_3s` is the new Track A reference (`experiments/phase4_state.json["lgbm"]`)._
+_Last update: 2026-12-19. Phases 1–3b done. Stage C: WP-01 (LightGBM tuning) and WP-02 (re-screen + freeze) done. **Feature set frozen:** base + visit + prod + search_raw + act_dd (238 features); reference `A_d_p4t_act_dd_3s` (`phase3_state.json["ref"]`, `phase4_state.json["lgbm"]`)._
 
 ## Status
 | Phase | State |
@@ -9,12 +9,12 @@ _Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM t
 | 2. Validation design + baselines | **done** (`src/cv.py`, `src/features/base.py`, `src/baselines.py`, `src/adversarial.py`, `src/report_metrics.py`) |
 | 3. Feature families | **done**: all families built, leakage-tested, evaluated; see "Phase 3" below |
 | 3b. Paired rule, total contribution, promo, cluster | **done** (no new family accepted) |
-| 4. Modelling (stage C) | **in progress**: WP-01 LightGBM tuning done; WP-02 (re-screen) and WP-04/05/06 (xgb, cat, rf) next |
+| 4. Modelling (stage C) | **in progress**: WP-01 LightGBM tuning and WP-02 re-screen/freeze done; WP-04/05/06 (xgb, cat, rf) next, on the frozen set |
 | 5. Report | not started |
 
 **Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
-**Best Track A (reference since 2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
+**Best Track A (frozen reference since 2026-12-19): `A_d_p4t_act_dd_3s` = tuned LightGBM on base + visit + prod + search_raw + act_dd (238 features), dev OOF 0.78542 (s42), 3-seed mean 0.78549.** Before that: `A_d_p4_lgbm_top1_3s` (tuned, 173 features, 3-seed mean 0.78528); `A_d_p3_r_search_raw_3s` (untuned, 173 features, 3-seed mean 0.78464). Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
 
 Submissions: `submissions/A_base4b_oof0.77339.csv` (LB: pending).
 
@@ -443,6 +443,28 @@ The pure losses are small: each single event type is largely substitutable by th
 - Part of the gain likely comes from the lower final learning rate (0.02 vs 0.05) rather than from the tuned tree shape; not separated (not needed for the decision).
 - `src.phase4 confirm_lgbm` is now resumable: a config whose report already exists is reused instead of retrained (the log is append-only).
 
+## Phase 4 / WP-02 — re-screen with the tuned LightGBM, feature freeze (2026-12-19)
+- `python -m src.phase4 retest` → `reports/phase4_retest.json`, log rows `A_d_p4t_*` / `B_d_p4t_*`. Same rule as Phase 3b (seed-42 screen as cost filter, then 15 paired fold deltas). Reference: `A_d_p4_lgbm_top1_3s` (tuned #1, lr 0.02, 173 features). Untuned Δ = Phase 3b values (ref `A_d_p3_prod_3s`, i.e. without search_raw; Track B: vs Track A at that time).
+
+| candidate | track | untuned Δ | untuned decision | tuned Δ s42 (pos) | tuned paired Δ, t, pos | decision |
+|---|---|---|---|---|---|---|
+| act_dd | A | +0.00015 (3s), t 1.20, 10/15 | reject_paired | +0.00037 (5/5) | **+0.00020, t 2.23, 11/15** | **accept** (borderline) |
+| buy_dd | A | +0.00008 (3s), t 0.56, 7/15 | reject_paired | −0.000001 (2/5) | — | reject_screen |
+| cart_raw | A | +0.00003 (3s), t 0.23, 8/15 | reject_paired | +0.00002 (3/5) | — | reject_screen |
+| btyd | A | −0.00006 (3s), t −0.48, 6/15 | reject_paired | +0.00002 (3/5) | — | reject_screen |
+| promo | A | −0.00032 s42 (1/5) | reject_screen | +0.00005 (3/5) | — | reject_screen |
+| cluster_k100 | A | −0.00023 s42 (1/5) | reject_screen | −0.00026 (2/5) | — | reject_screen |
+| cluster_k300 | A | −0.00017 s42 (2/5) | reject_screen | −0.00009 (2/5) | — | reject_screen |
+| hist | B | −0.00018 s42 | reject_screen | −0.00016 (2/5) | — | reject_screen |
+| histm | B | −0.00008 s42 | reject_screen | +0.00038 (3/5) | — | reject_screen |
+| hist+histm | B | −0.00003 s42 | reject_screen | +0.00047 (3/5) | — | reject_screen |
+
+- **act_dd is accepted by the written rule but is borderline:** t 2.23 (> 2), 11/15 = the minimum; seed deltas +0.00037 / +0.00004 / +0.00020; fold std +0.00004. 3-seed mean 0.78528 → 0.78549. It adds 65 columns (173 → 238). act columns take the top gain ranks (`act_rec_minus_gap` rank 1, 12.8% of gain), yet the AUC gain is small: they mostly substitute for the existing recency columns (any_rec, *_rec) rather than add information.
+- **Answer to the interim-report question (saturated vs under capacity):** mostly saturated. With the tuned model 8 of 9 Track A/B families still fail; only act_dd moves from t 1.20 to t 2.23. The tuned model extracts slightly more from overall-activity gap features, nothing more.
+- **Track B:** hist and histm sit at +0.00038 / +0.00047 on seed 42 but only 3/5 folds positive, so they fail the screen. Track B = Track A on the frozen set. Not forced to 3 seeds (the screen is the written cost filter); a forced 3-seed run would give the report a measured hist gain with a confidence interval — open option, needs the human's decision.
+- **confirm_lgbm not re-run:** the winning config (tuned #1) already has a saved 3-seed run on the frozen set (`A_d_p4t_act_dd_3s`, models/ oof+test parquet); `phase4_state.json["lgbm"]` now points to it (old entry kept as `lgbm_pre_freeze`). Re-ranking top-2/3 or re-tuning on 238 features would reopen tuning after the freeze. The hyperparameters were tuned on 173 features; that mismatch is accepted.
+- **Freeze:** `phase3_state.json["freeze"]`. No feature changes after this point; WP-04/05/06 use `specs_ref()`.
+
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
 - Phase 2: no reweighting of classes (AUC is prevalence-invariant). π̂ = 0.058 is used only for reporting.
@@ -452,7 +474,7 @@ The pure losses are small: each single event type is largely substitutable by th
 - Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans in AGENTS.md 0.1 need another machine or CPU fallbacks.
 
 ## Next ideas (ranked) — stage C, after approval
-1. ~~C1 LightGBM tuning~~ done (WP-01, see above). WP-02: re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).
+1. ~~C1 LightGBM tuning~~ done (WP-01). ~~WP-02 re-screen + freeze~~ done: act_dd accepted, feature set frozen at 238 features.
 2. C2 CatBoost / XGBoost with the same folds, inner early stopping and an equal Optuna budget; CatBoost with low-cardinality categoricals (main category cluster / main url cluster).
 3. C3 rank-average blend (weights on dev OOF, grid step 0.1) tested with the paired rule; LR stacking only if it beats rank averaging.
 4. Final (with approval): `src/final.holdout_eval` once, `src/final.fit_full_predict` on all labelled users.

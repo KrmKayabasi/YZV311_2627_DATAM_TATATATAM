@@ -15,6 +15,10 @@
   [
    "search",
    "raw"
+  ],
+  [
+   "act",
+   "dd"
   ]
  ],
  "ref_s42": "A_d_p3_prod_3s",
@@ -76,9 +80,27 @@
     "delta_s42": -3e-05
    }
   ],
-  "note": "hist_model_score univariate AUC 0.7765 but Spearman 0.944 with the Track A OOF score: redundant. Track B = Track A."
+  "note": "hist_model_score univariate AUC 0.7765 but Spearman 0.944 with the Track A OOF score: redundant. Track B = Track A.",
+  "retest_p4": {
+   "hist": {
+    "decision": "reject_screen",
+    "delta_s42": -0.00015984213672060044,
+    "pos_s42": 2
+   },
+   "histm": {
+    "decision": "reject_screen",
+    "delta_s42": 0.0003781643003695212,
+    "pos_s42": 3
+   },
+   "hist_histm": {
+    "decision": "reject_screen",
+    "delta_s42": 0.0004656567762520991,
+    "pos_s42": 3
+   }
+  },
+  "note_p4": "Re-screened on top of the tuned LightGBM (ref A_d_p4_lgbm_top1_3s, before act_dd): all three rejected at the seed-42 screen (3/5 folds max). Track B = Track A on the frozen set."
  },
- "ref": "A_d_p3_r_search_raw_3s",
+ "ref": "A_d_p4t_act_dd_3s",
  "history_v2": [
   {
    "name": "r_act_dd",
@@ -495,6 +517,253 @@
    "decision": "accept",
    "note": "rule clarified: paired test decides when 3 seeds exist",
    "new_ref": "A_d_p3_r_search_raw_3s"
+  },
+  {
+   "name": "act_dd",
+   "extra": [
+    [
+     "act",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0003701748025987106,
+    "fold_deltas_s42": [
+     0.00034,
+     0.00038,
+     0.00034,
+     0.00079,
+     3e-05
+    ],
+    "pos_s42": 5,
+    "passed": true
+   },
+   "paired": {
+    "mean_delta": 0.00019974155055515474,
+    "t": 2.234123303221105,
+    "pos": 11,
+    "n": 15,
+    "fold_std_delta": 4.243123017971582e-05,
+    "seed_oof_deltas": [
+     0.00037,
+     4e-05,
+     0.0002
+    ],
+    "passed": true
+   },
+   "decision": "accept"
+  },
+  {
+   "name": "buy_dd",
+   "extra": [
+    [
+     "buy",
+     "dd"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -5.872173869381214e-07,
+    "fold_deltas_s42": [
+     -0.0,
+     0.00015,
+     -0.0002,
+     0.00015,
+     -0.00011
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cart_raw",
+   "extra": [
+    [
+     "cart",
+     "raw"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 2.313266827402849e-05,
+    "fold_deltas_s42": [
+     0.0002,
+     -0.00021,
+     -1e-05,
+     7e-05,
+     4e-05
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "btyd",
+   "extra": [
+    [
+     "btyd",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 2.111579693453436e-05,
+    "fold_deltas_s42": [
+     -0.00033,
+     0.00024,
+     0.00024,
+     -0.00027,
+     0.00021
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "promo",
+   "extra": [
+    [
+     "promo",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 5.304812391671021e-05,
+    "fold_deltas_s42": [
+     0.00016,
+     -0.0001,
+     -0.00016,
+     0.00027,
+     0.0001
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k100",
+   "extra": [
+    [
+     "cluster",
+     "k100"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -0.0002567779355024946,
+    "fold_deltas_s42": [
+     -0.00089,
+     0.00038,
+     0.00042,
+     -0.0007,
+     -0.00042
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "cluster_k300",
+   "extra": [
+    [
+     "cluster",
+     "k300"
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -8.704843716633714e-05,
+    "fold_deltas_s42": [
+     -0.00034,
+     4e-05,
+     0.00035,
+     -0.00034,
+     -0.00017
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "hist",
+   "extra": [
+    [
+     "hist",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": -0.00015984213672060044,
+    "fold_deltas_s42": [
+     -0.00027,
+     -6e-05,
+     1e-05,
+     -0.00064,
+     0.00014
+    ],
+    "pos_s42": 2,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "histm",
+   "extra": [
+    [
+     "histm",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0003781643003695212,
+    "fold_deltas_s42": [
+     -0.00022,
+     -0.00019,
+     0.00066,
+     0.00058,
+     0.0011
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
+  },
+  {
+   "name": "hist_histm",
+   "extra": [
+    [
+     "hist",
+     null
+    ],
+    [
+     "histm",
+     null
+    ]
+   ],
+   "ref": "A_d_p4_lgbm_top1_3s",
+   "screen": {
+    "delta_s42": 0.0004656567762520991,
+    "fold_deltas_s42": [
+     -6e-05,
+     -9e-05,
+     0.00098,
+     0.0005,
+     0.00101
+    ],
+    "pos_s42": 3,
+    "passed": false
+   },
+   "decision": "reject_screen"
   }
  ],
  "a3_bundle": {
@@ -524,5 +793,81 @@
    "passed": false
   },
   "decision": "not accepted"
+ },
+ "freeze": {
+  "wp": "WP-02",
+  "date": "2026-12-19",
+  "specs": [
+   [
+    "base",
+    null
+   ],
+   [
+    "visit",
+    null
+   ],
+   [
+    "prod",
+    null
+   ],
+   [
+    "search",
+    "raw"
+   ],
+   [
+    "act",
+    "dd"
+   ]
+  ],
+  "ref": "A_d_p4t_act_dd_3s",
+  "n_features": 238,
+  "previous_ref": "A_d_p3_r_search_raw_3s",
+  "previous_specs": [
+   [
+    "base",
+    null
+   ],
+   [
+    "visit",
+    null
+   ],
+   [
+    "prod",
+    null
+   ],
+   [
+    "search",
+    "raw"
+   ]
+  ],
+  "tuned_lgbm_ref_at_retest": "A_d_p4_lgbm_top1_3s",
+  "accepted": [
+   "act_dd"
+  ],
+  "rejected": [
+   "buy_dd",
+   "cart_raw",
+   "btyd",
+   "promo",
+   "cluster_k100",
+   "cluster_k300",
+   "hist",
+   "histm",
+   "hist_histm"
+  ],
+  "act_dd_paired_vs_tuned": {
+   "mean_delta": 0.00019974155055515474,
+   "t": 2.234123303221105,
+   "pos": 11,
+   "n": 15,
+   "fold_std_delta": 4.243123017971582e-05,
+   "seed_oof_deltas": [
+    0.00037,
+    4e-05,
+    0.0002
+   ],
+   "passed": true
+  },
+  "note": "act_dd passes the written rule (t 2.23 > 2, 11/15 = minimum) but is borderline: seed deltas +0.00037/+0.00004/+0.00020, fold std +0.00004. No feature changes after this freeze."
  }
 }

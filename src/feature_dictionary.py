@@ -166,14 +166,67 @@ def describe(c: str) -> tuple[str, str, str, str]:
         g, d, na = srch[c]
         src = "search_query + query_vectors" + (" + product_buy/add_to_cart (tekil)" if "buyday" in c or "addday" in c else "")
         return (g, d, src, na)
+    # ---------------- act family (dd variant: same-day repeats removed from buy/add/remove/search)
+    ACT_SRC = "tüm event tabloları (buy/add/remove/search tekil)"
+    ACT_NA = "kullanıcının hiç olayı yok"
+    m = re.fullmatch(r"act_(days|ev)_w(\d+)", c)
+    if m:
+        k, w = m.groups()
+        d = (f"son {w} günde herhangi bir olay olan farklı gün sayısı" if k == "days"
+             else f"son {w} günde toplam olay sayısı (ziyaret: page_visit_count)")
+        return ("act: pencereler", d, ACT_SRC, NA_NONE)
+    m = re.fullmatch(r"act_mom_(days_)?(\d+)v(\d+)", c)
+    if m:
+        dd_, a, b = m.groups()
+        what = "aktif gün" if dd_ else "olay"
+        return ("act: momentum", f"son {a} gündeki günlük {what} hızı / hemen önceki {b} günün günlük hızı (yumuşatılmış oran)",
+                ACT_SRC, ACT_NA)
+    m = re.fullmatch(r"act_gap_(mean|med|std|min|max|last|cv)", c)
+    if m:
+        k = {"mean": "ortalaması", "med": "medyanı", "std": "standart sapması", "min": "en küçüğü", "max": "en büyüğü",
+             "last": "en son değeri", "cv": "değişim katsayısı (std / ortalama)"}[m.group(1)]
+        return ("act: boşluklar", f"ardışık aktif günler arası boşlukların {k}", ACT_SRC, "2'den az aktif gün")
+    m = re.fullmatch(r"act_mix_(buy|add|remove|search|visit)(_w28)?", c)
+    if m:
+        t, w = m.groups()
+        return ("act: olay karışımı", f"{'son 28 gündeki' if w else 'tüm'} olayların içinde {T[t]} payı", ACT_SRC,
+                "ilgili dönemde hiç olay yok")
+    m = re.fullmatch(r"act_dec(\d+)_(buy|add|remove|search|visit)", c)
+    if m:
+        h, t = m.groups()
+        return ("act: sönümlenen sayımlar", f"{T[t]} olaylarının yarı ömrü {h} gün olan üstel ağırlıklı toplamı (dün = 1)",
+                ACT_SRC, f"kullanıcının hiç olayı yok (hiç {T[t]} olayı olmayan aktif kullanıcıda 0)")
+    act_special = {
+        "act_weekend_share": ("act: haftanın günü", "aktif günlerin hafta sonuna (Cmt/Paz) düşen payı", ACT_SRC, ACT_NA),
+        "act_sunday_share": ("act: haftanın günü", "aktif günlerin pazara düşen payı", ACT_SRC, ACT_NA),
+        "act_ev_per_day": ("act: yoğunluk", "aktif gün başına olay sayısı", ACT_SRC, ACT_NA),
+        "act_day_density": ("act: yoğunluk", "aktif gün sayısı / ilk olaydan bu yana geçen gün", ACT_SRC, ACT_NA),
+        "act_streak_cur": ("act: seriler", "en son ardışık aktif gün serisinin uzunluğu", ACT_SRC, ACT_NA),
+        "act_streak_max": ("act: seriler", "en uzun ardışık aktif gün serisi", ACT_SRC, ACT_NA),
+        "act_active_last_day": ("act: seriler", "2022-11-09'da aktif mi (0/1)", ACT_SRC, ACT_NA),
+        "act_rec2": ("act: boşluklar", "sondan ikinci aktif günden cutoff'a kadar geçen gün", ACT_SRC, "2'den az aktif gün"),
+        "act_overdue_med": ("act: boşluklar", "son aktif günden bu yana geçen gün / medyan boşluk (gecikme oranı)", ACT_SRC, "2'den az aktif gün"),
+        "act_overdue_mean": ("act: boşluklar", "son aktif günden bu yana geçen gün / ortalama boşluk", ACT_SRC, "2'den az aktif gün"),
+        "act_rec_minus_gap": ("act: boşluklar", "son aktif günden bu yana geçen gün − medyan boşluk", ACT_SRC, "2'den az aktif gün"),
+        "act_breadth": ("act: genişlik", "kullanılan farklı olay türü sayısı (1–5)", ACT_SRC, ACT_NA),
+        "act_breadth_w7": ("act: genişlik", "son 7 günde kullanılan farklı olay türü sayısı", ACT_SRC, ACT_NA),
+        "act_breadth_w28": ("act: genişlik", "son 28 günde kullanılan farklı olay türü sayısı", ACT_SRC, ACT_NA),
+    }
+    if c in act_special:
+        return act_special[c]
     raise KeyError(c)
 
 
-REJECTED = """## Reddedilen aileler
+REJECTED = """## Tuned LightGBM ile yeniden tarama ve dondurma (WP-02)
+
+Reddedilen aileler tuned LightGBM (Optuna #1, lr 0.02; referans `A_d_p4_lgbm_top1_3s`, 173 sütun) üzerine aynı kuralla yeniden tarandı (`reports/phase4_retest.json`). Yalnızca **act_dd** kabul edildi: seed-42 Δ +0.00037 (5/5 fold), 3 seed ortalama Δ +0.00020, t = 2.23, 11/15 pozitif. Kural sağlanıyor ama sınırda (11/15 alt sınır; seed Δ'ları +0.00037 / +0.00004 / +0.00020). Tuning öncesi aynı aile t = 1.20, 10/15 ile reddedilmişti, yani tuned model aynı bilgiyi biraz daha iyi kullanıyor. Diğer 9 aday (buy_dd, cart_raw, btyd, promo, cluster_k100/k300, hist, histm, hist+histm) seed-42 taramasında elendi (en fazla 3/5 pozitif fold). Özellik kümesi bu noktada donduruldu; act_dd artık kabul edilen kümede.
+
+## Reddedilen aileler
+
+Aşağıdaki Δ'lar untuned LightGBM ile ölçüldü; tuned yeniden taramada da hiçbiri kuralı geçmedi.
 
 - **cart (49 sütun; açık sepet, sepet→alım dönüşümü, LOO ürün dönüşüm oranı, pencereler, fiyat).** Base4 üzerine Δ +0.00009 (ham) / +0.00004 (tekil). base + visit + prod üzerine 3 seed: ortalama Δ +0.00003, t = 0.23, 8/15 pozitif. Sepet bilgisinin büyük kısmı base'teki add_*/remove_* sayım ve recency'lerinde zaten var. Açık sepet özellikleri tek başına da zayıf (en iyisi tek değişkenli AUC ≈ 0.58).
 - **buy (101 sütun; pencereler, alım günleri arası boşluklar/gecikme oranı, fiyat, tekrar alınan ürünler).** 3 seed: ortalama Δ +0.00008, t = 0.56, 7/15. Satın alma bilgisini base'teki buy_days, buy_rec, buy_n_dd ve prod'un kategori döngüsü özellikleri taşıyor. Tekil varyant hamdan iyiydi (aynı gün alım tekrarlarının kayıt hatası olmasıyla tutarlı).
-- **act (122 sütun; tüm olay türleri üzerinden pencereler, momentum, aktif gün serileri, karışım payları, sönümlenen sayımlar).** Visit üzerine sınırdaydı (+0.00026). Prod da eklenince 3 seed: ortalama Δ +0.00015, t = 1.20, 10/15. Genel aktivite bilgisi base (any_rec, act_days) ve visit pencerelerinde zaten var.
 - **btyd (3 sütun; BG/NBD: P(alive), 7/14 günlük beklenen alım).** 3 seed: ortalama Δ −0.00006, t = −0.48, 6/15. Not: MLE, a parametresini alt sınıra (1.0001) itti; beklenen alım formülü bu bölgede kararsız. Red, sinyal yokluğundan çok uyumun iç optimumda yakınsamamasından kaynaklanıyor olabilir.
 - **dup (13 sütun; kullanıcı başına aynı gün tekrar payı/sayısı).** Base4 üzerine Δ −0.00013. Tekrar sayıları büyük ölçüde hacmin bir vekili.
 - **promo (21 sütun; etiketsiz spike günlerine maruziyet, son iki spike dönemi, ilk görülme günü, tek aktif günün bağlamı).** Tam aile ve 4 alt grubun hepsi seed-42 taramasında negatif (−0.00014 … −0.00032). Son spike dönemi (11-04…06) recency ile örtüşüyor. Tek gün aktif kullanıcılar için hedeflenen bağlam özellikleri Q1'de bile −0.0007.
