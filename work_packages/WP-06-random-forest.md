@@ -38,12 +38,12 @@ Today, `A_base3` (28-feature Logistic Regression) was run under the old pre-prot
 
 ## 3. Technical Specifications & Deliverables
 
-1. **Setup** (after `WP-02` merges): `git pull origin main`, create the branch, confirm environment works (`python -c "from src.io import build_interim, build_dedup; build_interim(); build_dedup()"`, then `pytest -q`). Record any Windows issue in the PR to inform `WP-10`.
+1. **Setup** (after `WP-02` merges): `git pull origin main`, create the branch, confirm environment works (`python -c "from src.io import build_interim, build_dedup; build_interim(); build_dedup()"`, then `pytest -q`). Note any Windows setup issue in the PR so `WP-08`'s `README.md` stays accurate.
 2. **Regularized LR runs:** run a short script `scripts/run_logreg_baselines.py` (owned by this WP) calling `src.train.run_experiment` on the frozen pruned set with `model="logreg"` for L2 (`C` grid `{0.01, 0.1, 1.0, 10.0}`) and L1 (`save=True` for `A_d_p4_logreg_l2_3s` and `A_d_p4_logreg_l1_3s`). Export the top standardized LR coefficients (mean across folds) to `reports/logreg_coefficients.csv`.
 3. **RF tuning (pruned set):** `python -m src.tune rf --name rf_pruned --trials 20` → `experiments/optuna/rf_pruned.db`, `reports/tuning/rf_pruned.json`. Commit the outputs.
 4. **RF final run:** run 3-seed `A_d_p4_rf_3s` on the frozen pruned set (`save=True`, update `phase4_state.json["rf"]`, paired vs. `A_d_p4_lgbm_pruned_3s`). Commit and push immediately.
 5. **RFM-only ablation:** run `scripts/rf_base_only.py` (`specs=[("base", None)]`, `model="rf"`, tuned `rf_pruned` params, `seeds=(42, 7, 2024)`, `exp_id="A_d_p4_rf_base_3s"`).
-6. Draft `report/sections/models_rf.tex`: present the complexity ladder (`Rule → Reg. LR → RF-base → RF-pruned → GBDTs`), discuss L1/L2 coefficient agreement with `WP-02` feature pruning, and quantify non-linearity, multi-channel feature, and boosting gains alongside runtime.
+6. Draft Ömer's early report sections once `WP-08` lands the skeleton: `report/sections/intro.tex`, `data.tex`, `validation.tex`, `baselines.tex`, and `models_rf.tex` (complexity ladder `Rule → Reg. LR → RF-base → RF-pruned → GBDTs`, L1/L2 agreement with `WP-02` pruning, non-linearity/multi-channel/boosting gains, and runtime).
 
 ## 4. Anti-Leakage & Scientific Integrity Rules
 
@@ -69,6 +69,6 @@ Today, `A_base3` (28-feature Logistic Regression) was run under the old pre-prot
 - [ ] 20 trials completed in `reports/tuning/rf_pruned.json`.
 - [ ] `A_d_p4_rf_3s` and `A_d_p4_rf_base_3s` rows logged in `experiments/log.csv` (paired vs. `A_d_p4_lgbm_pruned_3s`).
 - [ ] `phase4_state.json` has `rf` (and `logreg_l2`/`logreg_l1`) without losing other model keys.
-- [ ] **Blend & diagnostics hand-off (`WP-07`, `WP-09`):** force-add **both** `_oof.parquet` and `_test.parquet` for `A_d_p4_rf_3s`, `A_d_p4_logreg_l2_3s`, and `A_d_p4_logreg_l1_3s`.
-- [ ] `report/sections/models_rf.tex` drafted and `pytest -q` passes.
+- [ ] **Final selection & diagnostics hand-off (`WP-07`):** force-add **both** `_oof.parquet` and `_test.parquet` for `A_d_p4_rf_3s`, `A_d_p4_logreg_l2_3s`, and `A_d_p4_logreg_l1_3s`.
+- [ ] `report/sections/{intro,data,validation,baselines,models_rf}.tex` drafted (if `WP-08` skeleton is merged) and `pytest -q` passes.
 - [ ] Reviewed and approved by Kerem Kayabaş and Ali Mert Kaya before merging to `main`.

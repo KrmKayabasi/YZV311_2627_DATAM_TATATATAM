@@ -11,7 +11,7 @@
 | **Phase / Milestone** | `M1` (Feature Pruning & Models) |
 | **Deadline** | **2026-12-20** |
 | **Blocked By** | `WP-01` (DONE) |
-| **Blocks** | `WP-04`, `WP-05`, `WP-06` (all steps), `WP-09` (pass 1) |
+| **Blocks** | `WP-04`, `WP-06` |
 | **Labels** | `features`, `feature-selection`, `experiment` |
 
 ---
@@ -43,7 +43,7 @@ During the interim progress meeting, we were explicitly asked to **reduce the fe
 ### Out of Scope
 - Adding new feature families or re-testing rejected Phase 3/3b families.
 - Touching `holdout_val` (remains sealed until `WP-07`).
-- Tuning downstream XGBoost, CatBoost, or Random Forest (owned by `WP-04/05/06`).
+- Tuning downstream XGBoost, CatBoost, Regularized LR, or Random Forest (owned by `WP-04` and `WP-06`).
 
 ## 3. Technical Specifications & Deliverables
 
@@ -51,7 +51,7 @@ During the interim progress meeting, we were explicitly asked to **reduce the fe
 2. Implement `src/select.py`, add the fold-internal `logreg` factory to `src/models.py`, and fix `tuned("rf")` / `_test.parquet` checks in `src/phase4.py`.
 3. Run the 4-stage pruning pipeline and Top-K curve on dev users → `reports/feature_selection.json` and 300-dpi `reports/figures/feature_pruning_curve.png`.
 4. Write the winning dropped column list into `experiments/phase3_state.json["drop"]` (keeping `specs` and recording `"pre_prune_ref": "A_d_p4_lgbm_top1_3s"`), run `A_d_p4_lgbm_pruned_3s` (`save=True`, 3 seeds), update `experiments/phase4_state.json["lgbm"]`, force-add **both** `_oof.parquet` and `_test.parquet`, and regenerate `reports/feature_dictionary.md` with `python -m src.feature_dictionary`.
-5. Post a comment in the `WP-02` issue: **"Feature set frozen: `<K*>` features (dropped `<173 - K*>`), `A_d_p4_lgbm_pruned_3s` = `<auc>` (Δ vs 173: `<delta>`)."** This unblocks `WP-04`, `WP-05`, `WP-06`, and `WP-09` (pass 1).
+5. Post a comment in the `WP-02` issue: **"Feature set frozen: `<K*>` features (dropped `<173 - K*>`), `A_d_p4_lgbm_pruned_3s` = `<auc>` (Δ vs 173: `<delta>`)."** This unblocks `WP-04` and `WP-06`.
 6. Include the full Stage 1–4 / Top-K ablation table (AUC, Δ vs 173, segment Δs, runtime, drop counts per rationale) in the PR description.
 
 ## 4. Anti-Leakage & Scientific Integrity Rules
@@ -73,7 +73,7 @@ During the interim progress meeting, we were explicitly asked to **reduce the fe
 ## 6. Definition of Done & Verification Checklist
 
 - [ ] `src/select.py` produces `reports/feature_selection.json` covering Stages 1–4 (artifact/duplicate filter, Spearman `|ρ| ≥ 0.95` clusters, OOF permutation + TreeSHAP + null importance, `p_svd*` ablation, Top-K curve).
-- [ ] 300-dpi `reports/figures/feature_pruning_curve.png` committed (ready for `WP-11` and `WP-12`).
+- [ ] 300-dpi `reports/figures/feature_pruning_curve.png` committed (ready for the `WP-07` final report).
 - [ ] `experiments/phase3_state.json["drop"]` frozen at compact `K*` (target ~35–60 features) matching the pre-specified non-inferiority rule.
 - [ ] `A_d_p4_lgbm_pruned_3s` logged with paired Δ vs `A_d_p4_lgbm_top1_3s` (173 feats) and segment AUCs; **both** `_oof.parquet` and `_test.parquet` force-added.
 - [ ] `logreg` factory added to `src/models.py` and `tuned("rf")` / `_test.parquet` fixes merged in `src/phase4.py`.
