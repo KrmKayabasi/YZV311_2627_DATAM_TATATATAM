@@ -43,8 +43,8 @@ def specs_ref():
     return [tuple(s) for s in st["specs"]], st["ref"], st.get("drop")
 
 
-def tuned(model: str, rank: int = 0) -> dict:
-    f = TUNE / f"{model}.json"
+def tuned(model: str, rank: int = 0, study: str | None = None) -> dict:
+    f = TUNE / f"{study or model}.json"
     if model == "rf" and not f.exists():      # RF is an untuned, low-priority reference (fixed params)
         return dict(n_estimators=500, max_features=0.3, min_samples_leaf=50)
     t = json.loads(f.read_text())
@@ -59,6 +59,8 @@ def final_params(model: str, p: dict) -> dict:
         p["eta"] = FINAL_LR["xgb"]
     elif model == "cat":
         p["learning_rate"] = round(0.4 * p["learning_rate"], 5)
+    elif model == "rf":
+        p["n_estimators"] = max(int(p.get("n_estimators", 500)), 500)
     return p
 
 
@@ -113,24 +115,25 @@ def retest():
 
 
 # ---------------------------------------------------------------- 2.2 other models
-def final_model(model: str, catid: bool = False):
+def final_model(model: str, catid: bool = False, study: str | None = None):
     from src.train import run_experiment
     specs, _, drop = specs_ref()
     d = p4()
-    params = final_params(model, tuned(model))
+    params = final_params(model, tuned(model, study=study))
     cat_cols = None
-    exp = f"A_d_p4_{model}_3s"
+    tag = study or model
+    exp = f"A_d_p4_{tag}_3s"
     if catid:
         specs = specs + [("catid", None)]
         cat_cols = ["catid_main_ccl", "catid_main_ucl", "catid_main_qcl"]
-        exp = f"A_d_p4_{model}_catid_3s"
-    r = run_experiment(exp, specs, f"final {model} (tuned, lr {params.get('learning_rate', params.get('eta'))}), 3 seeds"
+        exp = f"A_d_p4_{tag}_catid_3s"
+    r = run_experiment(exp, specs, f"final {tag} (tuned, lr {params.get('learning_rate', params.get('eta'))}), 3 seeds"
                        + (" + catid categoricals (CatBoost ordered target statistics, fold-internal)" if catid else ""),
                        track="A", seeds=tuple(SEEDS), params=params, drop=drop, save=True, model=model, cat_cols=cat_cols)
     lg = rep(d["lgbm"]["exp"])
     p = paired_stats(rep(exp), lg)
     record(exp, d["lgbm"]["exp"], "report_only", p)
-    key = model + ("_catid" if catid else "")
+    key = tag + ("_catid" if catid else "")
     d[key] = {"exp": exp, "params": params, "seed_mean": r["oof_auc_seed_mean"], "paired_vs_lgbm": p,
               "runtime": r["train_runtime_sec"]}
     save_p4(d)
@@ -153,6 +156,10 @@ def blend(models: list[str] | None = None):
         cats = [m for m in ["cat", "cat_catid"] if m in d]
         best_cat = max(cats, key=lambda m: d[m]["seed_mean"]) if cats else None
         models = [m for m in ["lgbm", "xgb", best_cat, "rf"] if m and m in d]
+    missing = [str(MODELS / f"{d[m]['exp']}{suf}") for m in models for suf in ("_oof.parquet", "_test.parquet")
+               if not (MODELS / f"{d[m]['exp']}{suf}").exists()]
+    if missing:
+        raise FileNotFoundError(f"Missing model artifacts for blend: {missing}")
     folds = load_folds()
     dev = folds.filter(dev_mask(folds)).select("uid", "y", *[f"fold_s{s}" for s in SEEDS])
     oof = {m: dev.select("uid").join(pl.read_parquet(MODELS / f"{d[m]['exp']}_oof.parquet"), on="uid", how="left") for m in models}
@@ -230,7 +237,13 @@ if __name__ == "__main__":
     elif cmd == "retest":
         retest()
     elif cmd == "final":
-        final_model(sys.argv[2], catid="--catid" in sys.argv)
+        study = None
+        if "--study" in sys.argv:
+            idx = sys.argv.index("--study")
+            if idx + 1 >= len(sys.argv):
+                raise ValueError("--study requires a study name")
+            study = sys.argv[idx + 1]
+        final_model(sys.argv[2], catid="--catid" in sys.argv, study=study)
     elif cmd == "blend":
         blend(sys.argv[2].split(",") if len(sys.argv) > 2 else None)
     elif cmd == "diagnose":

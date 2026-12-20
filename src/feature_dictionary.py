@@ -195,10 +195,20 @@ def main():
         for c in build(n, v).columns:
             if c != "uid":
                 fam[c] = n if v is None else f"{n}_{v}"
+    sel_path = ROOT / "reports" / "feature_selection.json"
+    sel = json.loads(sel_path.read_text()) if sel_path.exists() else None
+    header_extra = ""
+    if sel and sel.get("frozen_exp"):
+        fe = sel["frozen_exp"]
+        header_extra = (
+            f" (WP-02 ile {sel['ref_n_features']} özellikten %{fe['pct_reduction']:.1f} budanarak "
+            f"{fe['n_features']} özelliğe donduruldu; `{sel['ref_exp']}` = {sel['ref_auc_seed_mean']:.5f}, "
+            f"Δ = {fe['paired_vs_173']['mean_delta']:+.5f})"
+        )
     lines = [f"# Feature dictionary — reference `{st['ref']}`",
              "",
              f"Current accepted set: {', '.join(f'{n}' + (f'_{v}' if v else '') for n, v in st['specs'])} "
-             f"({len(cols)} features; dev OOF 3-seed mean {ref['oof_auc_seed_mean']:.5f}). Gain = LightGBM split gain, "
+             f"({len(cols)} features; dev OOF 3-seed mean {ref['oof_auc_seed_mean']:.5f}){header_extra}. Gain = LightGBM split gain, "
              "normalised per model, averaged over 5 folds and 3 seeds (fold_s42/7/2024); rank 1 = largest. "
              "dbt / 'gün' = days before the cutoff T0 = 2022-11-10 (1 = 2022-11-09). LOO = leave-one-user-out "
              "(the user's own events are excluded from the id statistic), smoothed towards the global rate with m pseudo-observations. "
@@ -209,6 +219,34 @@ def main():
     for c in sorted(cols, key=lambda c: rank[c]):
         sub, d, src, na = describe(c)
         lines.append(f"| {rank[c]} | `{c}` | {fam[c]} | {sub} | {d} | {src} | {na} | {g[cols.index(c)]:.4f} |")
+    if sel and sel.get("dropped_columns"):
+        sc = sel["stage_counts"]
+        fe = sel.get("frozen_exp") or {}
+        n_final = fe.get("n_features", len(cols))
+        lines += [
+            "",
+            "## Budanan Özellikler ve Eleme Gerekçeleri (`WP-02`)",
+            "",
+            "Tüm eleme kararları yalnızca **dev kullanıcıları** (`holdout_val == False`) üzerinde hesaplanmıştır; "
+            "`holdout_val` mühürlü kalmıştır. Track B (`hist`, `histm`) genişletmesi, `WP-02` tutumluluk ilkesi "
+            "ve Phase 3/3b negatif/artık bulguları nedeniyle emekliye ayrılmış olup Track B = Track A olarak korunmuştur.",
+            "",
+            "| Aşama | Kalan Özellik | Elenen | Açıklama |",
+            "|---|---|---|---|",
+            f"| Başlangıç (`WP-01`) | {sc['initial']} | 0 | `base + visit + prod + search_raw` |",
+            f"| Aşama 1: Alan / tekrar filtresi | {sc['after_stage1']} | {sc['dropped_stage1']} | H1 `buy_n*` kayıt tekrarları, bit-özdeş çapraz aile tekrarları ve `has_purchase_history` |",
+            f"| Aşama 2: Eş-doğrusallık & sabitlik | {sc['after_stage2']} | {sc['dropped_stage2']} | Sabit sütunlar ve Spearman \\|ρ\\| ≥ 0.95 & NaN uyumu ≥ 0.98 kümeleri |",
+            f"| Aşama 3: Null önem eşiği | {sc['after_stage3']} | {sc['dropped_stage3']} | Hedef-karıştırmalı (10 koşu) raw gain ve TreeSHAP p95 kapısı |",
+            f"| Aşama 4: Top-K tutumluluk kesimi | {n_final} | {sc['after_stage3'] - n_final} | Önceden tanımlı non-inferiority kuralı (`K* = {n_final}`) |",
+            "",
+            "| Sütun | Aile | Aşama | Gerekçe | OOF Perm ΔAUC | OOF \\|SHAP\\| | 173-feat Gain |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for d in sel["dropped_columns"]:
+            pm = f"{d['oof_perm_auc']:+.6f}" if d.get("oof_perm_auc") is not None else "—"
+            sh = f"{d['oof_shap_abs']:.5f}" if d.get("oof_shap_abs") is not None else "—"
+            gn = f"{d['ref_gain_173']:.5f}" if d.get("ref_gain_173") is not None else "—"
+            lines.append(f"| `{d['col']}` | {d['family']} | {d['stage']} | {d['reason_tr']} | {pm} | {sh} | {gn} |")
     lines += ["", REJECTED]
     out = ROOT / "reports" / "feature_dictionary.md"
     out.write_text("\n".join(lines) + "\n")
