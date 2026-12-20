@@ -74,23 +74,34 @@ def _with_dates(lf: pl.LazyFrame) -> pl.LazyFrame:
 
 
 def build_interim(force: bool = False) -> dict:
-    """Type and cache all raw tables. Returns a small report dict."""
-    from src.clean import enforce_before_t0
+    """Type, validate, clean, and cache all raw tables. Returns a report dict."""
+    from src.clean import (
+        clean_page_visit,
+        clean_strings,
+        enforce_before_t0,
+        parse_event_dates,
+        validate_product_properties,
+        validate_vectors,
+    )
 
     INTERIM.mkdir(parents=True, exist_ok=True)
     if (INTERIM / "visit.parquet").exists() and not force:
         return {"cached": True}
 
     report: dict = {}
-    tr = raw_users("train_users")["user_id"]
-    te = raw_users("test_users")["user_id"]
+    tr_s = raw_users("train_users")["user_id"].str.strip_chars()
+    tr = tr_s.filter(tr_s.is_not_null() & (tr_s != ""))
+    te_s = raw_users("test_users")["user_id"].str.strip_chars()
+    te = te_s.filter(te_s.is_not_null() & (te_s != ""))
 
     # --- collect all string ids
     ev_users, ev_skus = [], []
     for f in EVENT_FILES:
-        ev_users.append(raw_events(f).select("user_id").unique().collect()["user_id"])
+        s = raw_events(f).select(pl.col("user_id").str.strip_chars().alias("user_id")).unique().collect()["user_id"]
+        ev_users.append(s.filter(s.is_not_null() & (s != "")))
     for f in ["product_buy", "add_to_cart", "remove_from_cart"]:
-        ev_skus.append(raw_events(f).select("sku_id").unique().collect()["sku_id"])
+        s = raw_events(f).select(pl.col("sku_id").str.strip_chars().alias("sku_id")).unique().collect()["sku_id"]
+        ev_skus.append(s.filter(s.is_not_null() & (s != "")))
     ev_user_all = pl.concat(ev_users).unique()
     users = _id_map(pl.concat([tr, te, ev_user_all]), "user_id", "uid").with_columns(
         pl.col("user_id").is_in(tr.implode()).alias("in_train"),
@@ -100,6 +111,10 @@ def build_interim(force: bool = False) -> dict:
     users.write_parquet(INTERIM / "users.parquet")
 
     props = raw_events("product_properties").collect()
+    props, rep_pstr = clean_strings(props, ["sku_id", "category_id", "name"], "product_properties")
+    rep_prop = validate_product_properties(props, "product_properties")
+    rep_pvec = validate_vectors(props, "name", "product_properties", dim=VEC_DIM)
+
     skus = _id_map(pl.concat([props["sku_id"], *ev_skus]), "sku_id", "sku")
     skus.write_parquet(INTERIM / "skus.parquet")
     cats = _id_map(props["category_id"], "category_id", "cat")
@@ -108,36 +123,44 @@ def build_interim(force: bool = False) -> dict:
     products = (props.join(skus, on="sku_id").join(cats, on="category_id")
                 .select("sku", "cat", pl.col("price").cast(pl.Int16), *parse_vec("name", "n")))
     products.write_parquet(INTERIM / "products.parquet")
-    report["products_dupe_sku"] = props.height - props["sku_id"].n_unique()
+    report["products_dupe_sku"] = rep_prop["dupe_sku"]
+    report["product_properties"] = {**rep_prop, "strings": rep_pstr, "vectors": rep_pvec}
 
-    umap = users.lazy().select("user_id", "uid")
-    smap = skus.lazy()
+    umap = users.select("user_id", "uid")
 
     for f in ["product_buy", "add_to_cart", "remove_from_cart"]:
-        lf = _with_dates(raw_events(f)).join(umap, on="user_id").join(smap, on="sku_id")
-        df = lf.select("uid", "sku", "date", "dbt").collect()
+        raw_df = raw_events(f).collect()
+        raw_df, rep_str = clean_strings(raw_df, ["user_id", "sku_id", "event_date"], SHORT[f])
+        raw_df, rep_dt = parse_event_dates(raw_df, SHORT[f])
+        df = (raw_df.join(umap, on="user_id").join(skus, on="sku_id")
+              .select("uid", "sku", "date", "dbt"))
         df, rep = enforce_before_t0(df, SHORT[f])
-        report[SHORT[f]] = rep
+        report[SHORT[f]] = {**rep, "strings": rep_str, "dates": rep_dt}
         df.sort("uid", "date").write_parquet(INTERIM / f"{SHORT[f]}.parquet")
 
     # search: dedupe query strings -> q_id
-    sq = raw_events("search_query")
-    qmap = _id_map(sq.select("query").unique().collect()["query"], "query", "q_id")
+    sq_df = raw_events("search_query").collect()
+    sq_df, rep_str = clean_strings(sq_df, ["user_id", "query", "event_date"], "search")
+    qmap = _id_map(sq_df["query"], "query", "q_id")
+    rep_qvec = validate_vectors(qmap, "query", "search_query", dim=VEC_DIM)
     qmap.select("q_id", *parse_vec("query", "q")).write_parquet(INTERIM / "query_vectors.parquet")
-    df = (_with_dates(sq).join(umap, on="user_id").join(qmap.lazy(), on="query")
-          .select("uid", "date", "dbt", "q_id").collect())
+    sq_df, rep_dt = parse_event_dates(sq_df, "search")
+    df = (sq_df.join(umap, on="user_id").join(qmap, on="query")
+          .select("uid", "date", "dbt", "q_id"))
     df, rep = enforce_before_t0(df, "search")
-    report["search"] = rep
+    report["search"] = {**rep, "strings": rep_str, "dates": rep_dt, "vectors": rep_qvec}
     df.sort("uid", "date").write_parquet(INTERIM / "search.parquet")
 
-    pv = raw_events("page_visit")
-    urls = _id_map(pv.select("url_id").unique().collect()["url_id"], "url_id", "url")
+    pv_df = raw_events("page_visit").collect()
+    pv_df, rep_str = clean_strings(pv_df, ["user_id", "url_id", "event_date"], "visit")
+    urls = _id_map(pv_df["url_id"], "url_id", "url")
     urls.write_parquet(INTERIM / "urls.parquet")
-    df = (_with_dates(pv).join(umap, on="user_id").join(urls.lazy(), on="url_id")
-          .select("uid", "url", "date", "dbt", pl.col("page_visit_count").cast(pl.Int32).alias("cnt"))
-          .collect())
+    pv_df, rep_dt = parse_event_dates(pv_df, "visit")
+    df = (pv_df.join(umap, on="user_id").join(urls, on="url_id")
+          .select("uid", "url", "date", "dbt", pl.col("page_visit_count").cast(pl.Int32).alias("cnt")))
     df, rep = enforce_before_t0(df, "visit")
-    report["visit"] = rep
+    df, rep_pv = clean_page_visit(df, "visit")
+    report["visit"] = {**rep, "strings": rep_str, "dates": rep_dt, "page_visit": rep_pv}
     df.sort("uid", "date").write_parquet(INTERIM / "visit.parquet")
     return report
 

@@ -22,6 +22,7 @@ from sklearn.metrics import roc_auc_score
 from src.cv import SEEDS, dev_mask, load_folds, log_experiment
 from src.io import ROOT
 from src.phase3 import evaluate, paired_stats, record, rep, state
+from src.train import REPORTS
 
 P4 = ROOT / "experiments" / "phase4_state.json"
 TUNE = ROOT / "reports" / "tuning"
@@ -70,10 +71,16 @@ def confirm_lgbm():
     for i in range(3):
         params = final_params("lgbm", tuned("lgbm", i))
         exp = f"A_d_p4_lgbm_top{i + 1}_3s"
-        r = run_experiment(exp, specs, f"tuned LightGBM config #{i + 1} (Optuna), lr 0.02, 3 seeds", track="A",
-                           seeds=tuple(SEEDS), params=params, drop=drop, save=True)
+        done = (REPORTS / f"{exp}.json").exists()   # resume: the log is append-only, reuse a finished config
+        if done:
+            r = rep(exp)
+            print(exp, "already done, reusing its report", flush=True)
+        else:
+            r = run_experiment(exp, specs, f"tuned LightGBM config #{i + 1} (Optuna), lr 0.02, 3 seeds", track="A",
+                               seeds=tuple(SEEDS), params=params, drop=drop, save=True)
         p = paired_stats(rep(exp), ref)
-        record(exp, ref_id, "report_only", p)
+        if not done:   # a finished config already has its paired fields in the log
+            record(exp, ref_id, "report_only", p)
         out["configs"].append({"exp": exp, "seed_mean": r["oof_auc_seed_mean"], "paired_vs_ref": p, "params": params,
                                "best_iters": r["best_iters"], "runtime": r["train_runtime_sec"]})
         print(exp, round(r["oof_auc_seed_mean"], 5), json.dumps(p), flush=True)

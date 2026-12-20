@@ -10,9 +10,12 @@ models/
 submissions/
 *.zip
 .venv-cb/
+experiments/optuna_live/
+YZV311E___Data_Mining_Project_Fall_26_27.pdf
 
-# local leftovers (WP-08): root-level copies of data/raw/users/*.csv, the local interim-report workspace
+# local leftovers (WP-08): root-level copies of data/raw/users/*.csv, old workspaces
 /data/*.csv
+/preprocessing/
 /interim_report/
 # LaTeX build artefacts
 *.aux

@@ -25,7 +25,8 @@ from src.io import ROOT
 from src.models import make_fit_predict, resolved
 from src.phase3 import state
 
-OUT = ROOT / "experiments" / "optuna"
+OUT = ROOT / "experiments" / "optuna"          # tracked snapshot, updated when a run finishes
+LIVE = ROOT / "experiments" / "optuna_live"    # git-ignored live storage (a checkout cannot replace it mid-run)
 REP = ROOT / "reports" / "tuning"
 
 
@@ -84,9 +85,13 @@ def data(cat_cols=None):
 
 
 def tune(model: str, trials: int, name: str | None = None) -> dict:
+    import shutil
     name = name or f"{model}"
     OUT.mkdir(parents=True, exist_ok=True)
+    LIVE.mkdir(parents=True, exist_ok=True)
     REP.mkdir(parents=True, exist_ok=True)
+    if not (LIVE / f"{name}.db").exists() and (OUT / f"{name}.db").exists():
+        shutil.copy(OUT / f"{name}.db", LIVE / f"{name}.db")
     X, y, fold, cols, specs = data()
 
     def objective(t: optuna.Trial) -> float:
@@ -108,13 +113,17 @@ def tune(model: str, trials: int, name: str | None = None) -> dict:
         t.set_user_attr("sec", time.time() - t0)
         return float(roc_auc_score(y, oof))
 
-    study = optuna.create_study(direction="maximize", study_name=name, storage=f"sqlite:///{OUT / name}.db",
+    study = optuna.create_study(direction="maximize", study_name=name, storage=f"sqlite:///{LIVE / name}.db",
                                 load_if_exists=True, sampler=optuna.samplers.TPESampler(seed=42),
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=10, n_warmup_steps=1))
     t0 = time.time()
     done = len([t for t in study.trials if t.state in (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.PRUNED)])
+    for t in study.trials:                     # trials interrupted by an external kill stay RUNNING
+        if t.state == optuna.trial.TrialState.RUNNING:
+            study._storage.set_trial_state_values(t._trial_id, optuna.trial.TrialState.FAIL)
     if trials > done:
         study.optimize(objective, n_trials=trials - done)
+    shutil.copy(LIVE / f"{name}.db", OUT / f"{name}.db")
     comp = sorted([t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE], key=lambda t: -t.value)
     res = {"model": model, "study": name, "n_trials": len(study.trials),
            "n_complete": len(comp), "n_pruned": len([t for t in study.trials if t.state == optuna.trial.TrialState.PRUNED]),
