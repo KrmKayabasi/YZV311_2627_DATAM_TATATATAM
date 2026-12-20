@@ -6,8 +6,8 @@
 | **GitHub Issue Title** | `exp(features): reduce 173 features via collinearity, permutation/SHAP and null-importance pruning and freeze compact set` |
 | **Issue Type** | `Task` |
 | **Suggested Branch** | `exp/wp02-feature-pruning-freeze` |
-| **Owner** | Kerem Kayabaş |
-| **PR Reviewer** | Ali Mert Kaya & Ömer Türk |
+| **Owner** | Ali Mert Kaya |
+| **PR Reviewer** | Ömer Türk & Kerem Kayabaş |
 | **Phase / Milestone** | `M1` (Feature Pruning & Models) |
 | **Deadline** | **2026-12-20** |
 | **Blocked By** | `WP-01` (DONE) |
@@ -66,7 +66,7 @@ During the interim progress meeting, we were explicitly asked to **reduce the fe
 | Writes | Shared? |
 |---|---|
 | `src/select.py`, `reports/feature_selection.json`, `reports/figures/feature_pruning_curve.png`, `reports/feature_dictionary.md` | no (owned) |
-| `src/models.py` (`logreg` factory), `src/phase4.py` (`tuned("rf")` / `_test.parquet` check), `src/feature_dictionary.py` (pruned-features table) | no (Kerem owns) |
+| `src/models.py` (`logreg` factory), `src/phase4.py` (`tuned("rf")` / `_test.parquet` check), `src/feature_dictionary.py` (pruned-features table) | no (owned by Ali Mert in `WP-02`) |
 | `models/A_d_p4_lgbm_pruned_3s_oof.parquet`, `models/A_d_p4_lgbm_pruned_3s_test.parquet` (force-added) | no |
 | `experiments/phase3_state.json` (`drop`), `experiments/phase4_state.json` (`lgbm`), `experiments/log.csv` | yes |
 
@@ -79,4 +79,4 @@ During the interim progress meeting, we were explicitly asked to **reduce the fe
 - [ ] `logreg` factory added to `src/models.py` and `tuned("rf")` / `_test.parquet` fixes merged in `src/phase4.py`.
 - [ ] `reports/feature_dictionary.md` regenerated with drop rationale table for all pruned columns.
 - [ ] Freeze comment posted in issue; `pytest -q` passes (with refreshed `_leak_ok/` stamps).
-- [ ] Reviewed and approved by Ali Mert Kaya and Ömer Türk before merging to `main`.
+- [ ] Reviewed and approved by Ömer Türk and Kerem Kayabaş before merging to `main`.

@@ -6,8 +6,8 @@
 | **GitHub Issue Title** | `feat(final): evidence-based final model selection (single vs blend), one-time holdout evaluation, full refit and submission` |
 | **Issue Type** | `Task` |
 | **Suggested Branch** | `feat/wp07-blend-final` |
-| **Owner** | Kerem Kayabaş |
-| **PR Reviewer** | Ali Mert Kaya & Ömer Türk |
+| **Owner** | Ömer Türk |
+| **PR Reviewer** | Ali Mert Kaya & Kerem Kayabaş |
 | **Phase / Milestone** | `M2` (Final Solution) |
 | **Deadline** | **2026-12-21 / 2026-12-22 12:00** *(before `WP-09` p2, `WP-10`, `WP-11`, and Kaggle **22.12 23:59**)* |
 | **Blocked By** | `WP-04`, `WP-05`, `WP-06` *(all merged, with BOTH `_oof.parquet` and `_test.parquet`)* |
@@ -71,4 +71,4 @@ The course evaluates whether the final solution follows transparently from **con
 - [ ] Holdout AUC logged exactly once (`experiments/holdout_used.json`).
 - [ ] Submission CSV validated (200,000 rows, exact `sample_submission.csv` order, `[0, 1]`) and selected on Kaggle **before 22.12 23:59**.
 - [ ] `PROJECT_STATE.md` updated and `pytest -q` passes.
-- [ ] Reviewed and approved by Ali Mert Kaya and Ömer Türk before merging to `main`.
+- [ ] Reviewed and approved by Ali Mert Kaya and Kerem Kayabaş before merging to `main`.

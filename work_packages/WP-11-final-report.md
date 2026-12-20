@@ -30,15 +30,14 @@ The final report is **20%** of the grade and must fit into **3–4 pages** (IEEE
 |---|---|---|
 | `intro.tex`, `data.tex` | Ömer | Problem framing, dataset card, `WP-08` early-EDA reconciliation |
 | `related_work.tex` | Ali Mert | Related work connected directly to our methodology (not a paper list) |
-| `preprocessing.tex` | Ali Mert (cleaning) + Kerem (pipeline/leakage) | `WP-03` `report/notes/data_preparation.md` (H1 buy doubling, PQ `UInt8`, SHA-256 read-only raw guard, zero leakage) |
-| `features.tex` | Kerem | RQ1/RQ2/RQ3 **+ dedicated "Feature Selection & Dimensionality Reduction (`173 → K*`)" subsection** with `feature_pruning_curve.png` and drop-rationale counts |
-| `validation.tex` | Ömer | Sealed holdout, dev inner-ES CV, 15-fold paired test, downsampling & `π̂` prevalence adjustment |
-| `baselines.tex` | Kerem | Rule baselines (`A_base1/2`) & pre-protocol context |
-| `models_xgb.tex`, `models_cat.tex` | Ali Mert | Rationale for XGBoost/CatBoost, search spaces, default-vs-tuned gains, runtime, pruning generalization, `--catid` retirement, corrected CatBoost trial count (15 interim → 57 archived 173-feat → 20 pruned) |
-| `models_lgbm.tex`, `models_rf.tex` | Kerem, Ömer | LightGBM (`WP-01` 173-feat ref vs. `WP-02` pruned) & model-complexity ladder (`Rule → Reg. LR L2/L1 → RF-base → RF-pruned → GBDTs`) |
+| `preprocessing.tex` | Ali Mert | Full section: cleaning from `WP-03` (`report/notes/data_preparation.md`: H1 buy doubling, PQ `UInt8`, SHA-256 read-only raw guard) + pipeline/leakage firewall |
+| `features.tex` | Ali Mert | RQ1/RQ2/RQ3 **+ dedicated "Feature Selection & Dimensionality Reduction (`173 → K*`)" subsection** (`WP-02`) with `feature_pruning_curve.png` and drop-rationale counts |
+| `validation.tex`, `baselines.tex` | Ömer | Sealed holdout, dev inner-ES CV, 15-fold paired test, downsampling & `π̂` prevalence adjustment; rule baselines (`A_base1/2`) & pre-protocol context |
+| `models_lgbm.tex`, `models_xgb.tex`, `models_cat.tex` | Ali Mert | LightGBM (`WP-01` 173-feat ref vs. `WP-02` pruned); rationale for XGBoost/CatBoost, search spaces, default-vs-tuned gains, runtime, pruning generalization, `--catid` retirement, corrected CatBoost trial count (15 interim → 57 archived 173-feat → 20 pruned) |
+| `models_rf.tex` | Ömer | Model-complexity ladder (`Rule → Reg. LR L2/L1 → RF-base → RF-pruned → GBDTs`), L1/L2 agreement with `WP-02` pruning |
 | `results.tex`, `error_analysis.tex` | Ömer (`WP-09`) | Dev CV ± std, paired stats, single holdout score, LB sanity check, `π̂` metrics, Brier/reliability calibration, cross-model SHAP agreement, FN/FP profiles, limitations |
-| `final_solution.tex`, `conclusion.tex` | Kerem | Parsimony & evidence-based final choice (accuracy, simplicity, calibration, reproducibility), takeaways, future work |
-| `acknowledgment.tex` | All (1 line each) | **Mandatory AI-use disclosure + public interaction-history URLs for all 3 members** |
+| `final_solution.tex`, `conclusion.tex` | Ömer (`WP-07`) | Parsimony & evidence-based final choice (accuracy, simplicity, calibration, reproducibility), takeaways, future work |
+| `acknowledgment.tex` | Ali Mert & Ömer *(+ Kerem's mandatory AI link)* | **Mandatory AI-use disclosure + public interaction-history URLs for all 3 members** (Kerem provides only his 1-line link per course Sec. 11) |
 
 - Fill ALL placeholders: team **`Datam Tatatatam`**, full names, student IDs, Kaggle team name, GitHub repository URL.
 
@@ -51,7 +50,7 @@ The final report is **20%** of the grade and must fit into **3–4 pages** (IEEE
 2. Each author edits only their assigned file(s) on their own branch (`docs/wp11-<name>`), sending any new BibTeX entries in the PR description for Ömer to add to `refs.bib`.
 3. **Number audit:** every table/text number must trace directly to `experiments/log.csv`, `reports/*.json`, `reports/feature_selection.json`, or `PROJECT_STATE.md`. Explicitly correct the CatBoost trial count (interim text said 20; actual: 15 at interim → 57 archived 173-feat → 20 pruned).
 4. **Integration (Ömer, 22.12):** compile PDF, trim to **3–4 body pages**, verify consistent terminology and IEEE citation style, and **verify every single citation is a real, peer-reviewed publication** (no fabricated references).
-5. **Ninova upload (Kerem, 22.12 before 23:59):** final PDF + clean code zip per `WP-10` checklist.
+5. **Ninova upload (Ömer, 22.12 before 23:59):** compiled final PDF + clean code zip built per Ali Mert's `WP-10` checklist.
 
 ## 4. Anti-Leakage & Scientific Integrity Rules
 

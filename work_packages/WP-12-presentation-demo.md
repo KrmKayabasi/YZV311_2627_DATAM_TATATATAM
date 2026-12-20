@@ -27,16 +27,16 @@ Presentation is **10%** of the grade; Code + Demo is **60%**, and **attendance a
 
 | # | Slide | Content owner |
 |---|---|---|
-| 1 | Pipeline, Data Forensics & Leakage Firewall (H1 buy doubling, PQ `UInt8` codes, SHA-256 raw guard) | Kerem |
+| 1 | Pipeline, Data Forensics & Leakage Firewall (H1 buy doubling, PQ `UInt8` codes, SHA-256 raw guard) | Ali Mert (`WP-03`, `WP-10`) |
 | 2 | Validation Protocol & Prevalence Shift (sealed holdout, dev inner-ES CV, 15-fold paired test, `π̂`) | Ömer |
-| 3 | Feature Engineering & **Principled Pruning (`173 → K*`)** (RQ1/RQ2 + `feature_pruning_curve.png` addressing interim feedback) | Kerem |
-| 4 | Model Ladder & Parsimony-Aware Final Choice (Rule → Reg. LR → RF → GBDTs → Single vs. Blend; CV vs. Holdout vs. LB) | Ali Mert |
-| 5 | SHAP Interpretability & Segment Error Analysis (behavioral drivers, cross-model agreement, FN/FP on weak segments, `π̂`-adjusted Lift) | Ömer |
-| 6 | Limitations, Key Takeaways & Live Demo Scope | Ali Mert |
+| 3 | Feature Engineering & **Principled Pruning (`173 → K*`)** (RQ1/RQ2 + `feature_pruning_curve.png` addressing interim feedback) | Ali Mert (`WP-02`) |
+| 4 | Model Ladder & Comparison (LR / RF / LGBM / XGB / CatBoost) | Ali Mert (`WP-04`, `WP-05`) |
+| 5 | SHAP Interpretability, Calibration & Segment Error Analysis (behavioral drivers, cross-model agreement, FN/FP on weak segments, `π̂`-adjusted Lift) | Ömer (`WP-09`) |
+| 6 | Final Choice, Limitations & Takeaways | Ömer (`WP-07`) |
 | 7 | **Team Contributions** (WP table from `work_packages/README.md` + `git shortlog -sn`) | Ali Mert, with input from all |
 
 - Speaker script with timings (`≈40–45 s` per slide, hard cap `5:00`).
-- Demo script: `python run_all.py --sample` live on a clean clone, plus a fallback screen recording. Each member must be prepared to explain their own WPs during Q&A.
+- Demo script: `python run_all.py --sample` live on a clean clone, plus a fallback screen recording. All three members attend the mandatory Dec 30 demo & Q&A (Ali Mert and Ömer cover their open WPs; Kerem covers his completed Phases 1–3 & `WP-01`).
 
 ### Out of Scope
 - Re-explaining the shared competition prompt or basic dataset schema.

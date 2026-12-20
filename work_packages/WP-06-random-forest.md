@@ -33,7 +33,7 @@ Today, `A_base3` (28-feature Logistic Regression) was run under the old pre-prot
 - **RF on RFM/`base`-only** (`A_d_p4_rf_base_3s`, `specs=[("base", None)]`, 3 seeds via `scripts/rf_base_only.py`), fulfilling the proposal commitment.
 
 ### Out of Scope
-- Editing `src/models.py` or `src/tune.py` (owned by Kerem; open a small issue if a bug or `n_jobs` / `n_estimators` fix is needed).
+- Editing `src/models.py` or `src/tune.py` (owned by Ali Mert in `WP-02`; open a small issue if a bug or `n_jobs` / `n_estimators` fix is needed).
 - Tuning RF on the unpruned 173-feature matrix.
 
 ## 3. Technical Specifications & Deliverables
