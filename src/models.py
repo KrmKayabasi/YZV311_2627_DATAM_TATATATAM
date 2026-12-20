@@ -1,4 +1,4 @@
-"""Model factories with the shared protocol (AGENTS 4.1).
+"""Model factories with the shared protocol.
 
 make_fit_predict(model, seed, params, cat_idx) -> fit_predict(Xtr, ytr, Xva, yva, others)
 returns (pred_va, [pred_other, ...], {"best_iter", "gain"}).

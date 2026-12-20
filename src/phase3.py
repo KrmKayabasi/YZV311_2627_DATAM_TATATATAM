@@ -1,4 +1,4 @@
-"""Feature-family evaluation driver with the paired acceptance rule (AGENTS 4.1).
+"""Feature-family evaluation driver with the paired acceptance rule.
 
 Rule (since 2026-11-07):
   Screen : seed-42 run vs the reference: Δ OOF > 0 AND >= 4 of 5 fold deltas > 0

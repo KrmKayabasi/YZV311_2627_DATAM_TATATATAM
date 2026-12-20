@@ -1,6 +1,6 @@
 """Model training on the shared folds, with early stopping on an INNER validation split.
 
-Protocol (AGENTS 4.1):
+Protocol:
 - The 20% holdout (holdout_val == True) is NEVER used here. CV runs on the dev users only
   (holdout_val == False) with the existing fold_s* assignments.
 - For every outer fold k the training part is split once more (stratified, 10%) into
