@@ -1,0 +1,19 @@
+% Owner: Ali Mert
+% TODO: align with report/notes/data_preparation.md
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Preprocessing}\label{sec:preprocessing}
+\subsection{Data quality}
+\textbf{Duplicate rows.} Exact duplicates (same user, item, day) are frequent: 19\% of purchase rows and 50\% of search rows. We tested whether they are logging errors (H1) or real behaviour (H2). For purchases, 91\% of repeated triples occur exactly twice, whole baskets are doubled, repeats rise with price, and they appear in month-end episodes (including 11-04 to 11-08) that are not traffic peaks and are not mirrored in add-to-cart events. This supports H1, so purchase features use deduplicated rows. Add, remove and search repeats behave like H2 (smooth multiplicity, add--remove--add patterns) and are kept raw. CV confirmed both choices.
+\textbf{Default query.} One query code accounts for 30.1\% of all searches (likely an empty or landing search) and is modelled separately.
+\textbf{Funnel gaps.} Only 68.6\% of purchases follow an add-to-cart of the same SKU.
+\textbf{PQ codes.} Products of the same category share on average 2.79 of 16 code positions versus 0.065 for random pairs (chance 0.0625), so Hamming similarity of name codes is meaningful. Query codes match same-day carted products only at chance level (0.071 vs.\ 0.062): queries and names use different codebooks, so no search--product similarity features are built.
+
+\subsection{Pipeline and leakage policy}
+Raw files are read once with \f{polars}, ids are mapped to 32-bit integers, code strings are parsed into 16 \f{uint8} columns, and typed tables are cached as parquet. Each feature family is a separate module that writes one user-keyed parquet file. Leakage is controlled by four rules, each enforced in code:
+(1) every events table is asserted to end before $T_0$ on every load;
+(2) labels are used only as the target; no feature aggregates labels or uses train/test membership;
+(3) global id statistics (e.g., the same-day purchase rate of users who visit a URL) are computed over all users' historical events, label-free and leave-one-user-out (LOO), with Bayesian smoothing towards the global rate;
+(4) a test suite recomputes every family after appending fake events dated $\geq T_0$, after swapping the train/test membership flags, and with all label files made unreadable; the output must be bit-identical. A family is joined only if a code-hash stamp from this test exists.
+Because train negatives were downsampled, the event population is enriched with future buyers. We therefore recomputed the URL statistics from the test users only (a population not selected by label): OOF AUC changed from 0.7830 to 0.7821, within the size-matched noise range, so the gain is behavioural rather than an artefact of the sampling design.
+
+Features built with \emph{historical} self-supervised targets (e.g., whether a user bought within 14 days after an earlier cutoff $c \leq$ 2022-10-26) comply with the rules but are kept in a separate, switchable Track~B until their fit with the course intent is confirmed.

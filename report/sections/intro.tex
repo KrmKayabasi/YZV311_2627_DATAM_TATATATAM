@@ -1,0 +1,7 @@
+% Owner: Ömer
+% TODO: update the last sentence to the final pipeline
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Introduction}\label{sec:intro}
+The task is to rank users by their probability of buying at least once between 2022-11-10 and 2022-11-23 (\f{purchase_next_14d}), given their behaviour from 2022-06-23 to 2022-11-09. All users share the same cutoff $T_0 = $ 2022-11-10; train (262{,}075 users) and test (200{,}000 users) are disjoint in users but not in time. The training labels contain 20\% positives because negatives were downsampled, while the test set keeps the natural, lower prevalence. The competition metric is ROC AUC.
+
+Three properties shape our approach: user-level features must be built from irregular multi-source logs; many plausible features silently leak the target; and differences between candidate features are often below $10^{-3}$ AUC, so validation must separate signal from noise. So far we have built a leakage-tested pipeline with 12 feature families, a validation protocol with a sealed holdout and a paired acceptance rule, controlled experiments on each information type, and tuned LightGBM and CatBoost models.

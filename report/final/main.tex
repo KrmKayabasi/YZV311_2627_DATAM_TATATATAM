@@ -1,0 +1,85 @@
+% =====================================================================
+%  YZV 311E Data Mining -- Term Project Final Report (IEEE Conference)
+%  Build from this folder:  tectonic main.tex
+%                      or:  pdflatex main; bibtex main; pdflatex main; pdflatex main
+%  Overleaf: upload the whole report/ folder and set final/main.tex as the main document.
+%  Text lives in ../sections/*.tex (one owner per file). Limit: 3-4 body pages.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{iftex}
+\ifXeTeX                       % tectonic/XeLaTeX: use Times like pdfLaTeX does
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\graphicspath{{figures/}}
+\newcommand{\f}[1]{\texttt{\detokenize{#1}}}   % feature / file names
+% ---- TODO: fill in before submission --------------------------------
+\newcommand{\teamname}{Datam Tatatatam}
+\newcommand{\kaggleteam}{[Kaggle Team Name]}
+\newcommand{\repourl}{https://github.com/KrmKayabasi/YZV311_2627_DATAM_TATATATAM}
+\newcommand{\aiurlomer}{[public AI chat link]}
+\newcommand{\aiurlalimert}{[public AI chat link]}
+\newcommand{\aiurlkerem}{[public AI chat link]}
+% ---------------------------------------------------------------------
+
+\begin{document}
+
+\title{\teamname{} at YZV311E 26-27 Term Project%
+\thanks{GitHub: \url{\repourl}. Kaggle team: \kaggleteam.}}
+
+\author{
+\IEEEauthorblockN{Kerem Kayabaş}
+\IEEEauthorblockA{[Student ID]\\ {[e-mail]}}
+\and
+\IEEEauthorblockN{Ali Mert Kaya}
+\IEEEauthorblockA{[Student ID]\\ {[e-mail]}}
+\and
+\IEEEauthorblockN{Ömer Türk}
+\IEEEauthorblockA{[Student ID]\\ {[e-mail]}}
+}
+
+\maketitle
+
+\begin{abstract}
+TODO (WP-07): task, approach, final feature count, final dev OOF and holdout AUC, main finding.
+\end{abstract}
+
+\begin{IEEEkeywords}
+purchase prediction, feature engineering, feature selection, gradient boosting, data leakage, cross-validation
+\end{IEEEkeywords}
+
+\input{../sections/intro}
+\input{../sections/related_work}
+\input{../sections/data}
+\input{../sections/preprocessing}
+\input{../sections/features}
+\input{../sections/validation}
+\input{../sections/baselines}
+\input{../sections/models_lgbm}
+\input{../sections/models_xgb}
+\input{../sections/models_cat}
+\input{../sections/models_rf}
+\input{../sections/results}
+\input{../sections/error_analysis}
+\input{../sections/final_solution}
+\input{../sections/conclusion}
+\input{../sections/acknowledgment}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

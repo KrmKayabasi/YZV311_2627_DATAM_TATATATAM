@@ -1,0 +1,6 @@
+% Owner: Ömer
+% TODO: add L2/L1 logistic regression on the pruned set (WP-06)
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Models}\label{sec:models}
+\subsection{Baselines}\label{sec:baselines}
+B1: $-$days since the last purchase (non-buyers last). B2: $-$days since the last event. B3: logistic regression on log-transformed RFM and cart/visit counts with NaN flags (28 features). B4: LightGBM on the 51 base features. Every later model must beat B4.

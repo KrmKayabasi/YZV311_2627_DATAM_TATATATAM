@@ -1,0 +1,37 @@
+% Owner: Ali Mert
+% TODO: add the 173 -> K* pruning (WP-02): method, curve figure, dropped families
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Feature Engineering}\label{sec:features}
+All features are computed per user as of $T_0$, with windows $W \in \{1,2,3,4,7,14,28,56,140\}$ days (2 and 4 cover the pre-11.11 spike). Missing values encode ``no such history'' and are kept as NaN with explicit flags. Table~\ref{tab:families} lists the families and the outcome of their controlled tests.
+
+\begin{table}[t]
+\caption{Feature families, added on top of the accepted set at the time of the test. $\Delta$: paired mean of 15 fold deltas (3 seeds $\times$ 5 folds); \emph{s42}: single-seed screen only.}
+\label{tab:families}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r p{3.3cm} r l@{}}
+\toprule
+Family & \# & Content & $\Delta$AUC & Decision\\
+\midrule
+base & 51 & counts, recency, tenure, price per event type & -- & baseline\\
+visit & 57 & windows, gaps, momentum, \textbf{LOO URL popularity and same-day buy/add rates} & +.01048 & accepted\\
+prod & 31 & category entropy, LOO repurchase cycle, trends, name-code Hamming, TF-IDF SVD & +.00103 & accepted\\
+search & 34 & default query, repetition, LOO code rates & +.00050 & accepted\\
+\midrule
+cart & 49 & open cart, add$\rightarrow$buy conversion & +.00003 & rejected\\
+buy & 101 & windows, gaps, overdue ratio & +.00008 & rejected\\
+act & 122 & activity windows, streaks, decay & +.00015 & rejected\\
+btyd & 3 & BG/NBD $P(\text{alive})$, $E[N_{14}]$ & $-$.00006 & rejected\\
+dup & 13 & same-day repeat statistics & $-$.00013\,s42 & rejected\\
+promo & 21 & label-free spike-day exposure & $-$.00032\,s42 & rejected\\
+cluster & 35 & category/URL/query clusters & $-$.00017\,s42 & rejected\\
+hist (B) & 13 & historical 14-day rates, snapshot model & $-$.00018\,s42 & rejected\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Visit.} The decisive features are LOO statistics of visited URLs: for every URL, the share of \emph{other} users' visit-days on which they also bought (or carted), smoothed with $m=20$ pseudo-observations; per user we take the maximum and mean over the visited URLs, and the recency of the last visit to a ``high-intent'' URL. Without these 15 features the visit family adds only +0.0001.
+\textbf{Prod.} Category-level LOO repurchase cycles give an ``overdue'' ratio (days since the last purchase in a category / that category's median repurchase gap); a 12-component SVD of the TF-IDF user $\times$ category matrix summarises taste.
+\textbf{Search.} The default-query recency and share, query repetition and LOO same-day buy/add rates of query codes.
+\textbf{Rejected families} add information that the accepted set already contains. For example, the Track~B snapshot score (a LightGBM trained on six historical cutoffs) alone reaches AUC 0.7765, but its Spearman correlation with our OOF score is 0.944. BG/NBD did not converge to an interior optimum (the dropout parameter hit its bound), so its rejection may reflect a poor fit rather than an absence of signal.
