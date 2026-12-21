@@ -1,4 +1,4 @@
-"""Leakage tests (AGENTS.md Section 2). Run: ``pytest -q tests/test_leakage.py``
+"""Leakage tests. Run: ``pytest -q tests/test_leakage.py``
 
 For every feature family (and variant) in src.features.FAMILIES whose module exists:
 

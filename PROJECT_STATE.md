@@ -12,7 +12,7 @@ _Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM t
 | 4. Modelling (stage C) | **in progress**: WP-01 LightGBM tuning done; WP-02 (re-screen) and WP-04/05/06 (xgb, cat, rf) next |
 | 5. Report | not started |
 
-**Protocol (since 2026-11-07, AGENTS 4.1):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
+**Protocol (since 2026-11-07):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
 **Best Track A (reference since 2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
 
@@ -28,7 +28,7 @@ Reproduce Phase 1: `python -c "from src.labels import check_user_files; from src
 
 ## Data Card
 
-### Files & counts (verified against AGENTS.md Section 0; all assertions pass)
+### Files & counts (verified against `configs/base.yaml` and the raw data guide; all assertions pass)
 | File | Rows | Notes |
 |---|---|---|
 | `users/train_users.csv` | 262,075 | unique |
@@ -42,7 +42,7 @@ Reproduce Phase 1: `python -c "from src.labels import check_user_files; from src
 | `events/page_visit` | 8,988,616 | 396,146 users; Σ page_visit_count = 21.46 M; unique per (user, date, url) |
 | `events/product_properties` | 1,260,365 | unique sku; 6,774 categories; price bucket 0–99 (100 values) |
 
-No other files are used. `raw_train_features.csv` and `feature_engineering_analysis.ipynb` in the repo root are earlier exploratory work, not part of this pipeline.
+No other files are used. The early exploratory notebook is archived in `notebooks/archive/` (see `report/notes/early_eda.md`); it is not part of this pipeline.
 
 ### Types & format
 - All ids are strings (`user_<32 hex>`, `sku_…`, `url_…`, `cat_…`). Mapped to `Int32` ids (sorted string order → carries no label/membership information; never a feature). Cached in `data/interim/`.
@@ -145,7 +145,7 @@ Fold std of univariate AUCs: 0.001–0.003. Visit-based recency and volume domin
 | A_base4 | LightGBM (lr 0.05, 63 leaves, ES 200), base features | 51 | **0.77381** | 0.0018 | 0.77386 / 0.77382 | 0.77483 | 0.7546 | **0.7817** |
 
 - Base4 best iterations 106–192 (lr 0.05); top gain: any_rec 36%, buy_days 13%, visit_rec 6%, act_days 3.5%, add_rec 3.5%.
-- The seed-to-seed spread of OOF AUC is < 0.0001, so differences ≥ 0.0005 are real (as AGENTS 4.1 assumes).
+- The seed-to-seed spread of OOF AUC is < 0.0001, so differences ≥ 0.0005 are real (as the acceptance rule assumes).
 - Within-segment AUC is **lower for users with purchase history** (0.755) than without (0.782). Within-segment AUCs are not directly comparable with the overall AUC, because `has_purchase_history` itself separates the segments.
 - A_base4 used each outer validation fold for early stopping, which is slightly optimistic. Fixed in **A_base4b**: early stopping on a stratified 10% inner split of each training fold (and of the holdout's training part); the outer fold only scores. All later experiments use this protocol (`src/train.py`).
 
@@ -275,7 +275,7 @@ with history 0.7585 · no history 0.8016 · cart-active 28 d 0.7629 · no-histor
 | RQ2 | + temporal summaries (windows, recency, active days, gaps, momentum, ratios; no URL stats) | 158 | **0.77309** (+0.049) | 0.7543 / 0.7804 |
 
 ## Phase 3b — paired acceptance rule, re-evaluation (2026-11-07)
-**Rule (AGENTS 4.1):** screen on seed 42 (Δ > 0 and ≥ 4/5 fold deltas > 0) → 3 seeds × 5 folds = 15 paired fold deltas vs the reference: accept if mean > 0, t > 2 and ≥ 11/15 positive. Decisions are stored in `experiments/log.csv` (`decision`, `paired_*`, `fold_std_delta`) and `experiments/phase3_state.json`. The reference reports were backfilled with per-seed fold AUCs by a deterministic re-run (OOF AUCs identical to the logged values).
+**Acceptance rule:** screen on seed 42 (Δ > 0 and ≥ 4/5 fold deltas > 0) → 3 seeds × 5 folds = 15 paired fold deltas vs the reference: accept if mean > 0, t > 2 and ≥ 11/15 positive. Decisions are stored in `experiments/log.csv` (`decision`, `paired_*`, `fold_std_delta`) and `experiments/phase3_state.json`. The reference reports were backfilled with per-seed fold AUCs by a deterministic re-run (OOF AUCs identical to the logged values).
 
 ### Re-evaluation of the rejected Phase 3 families, all against `A_d_p3_prod_3s` (base + visit + prod), 3 seeds each
 | Candidate | Δ s42 (folds > 0) | paired mean Δ | t | positive / 15 | fold std Δ | Decision |
@@ -392,7 +392,7 @@ Both families passed the leakage test (promo; cluster k100 and k300). All candid
 Purchase-only features carry no information for users without purchase history (segment AUC 0.498). Temporal summaries add +0.047 on top of totals, and the label-free global id statistics add a further +0.011.
 
 ## Phase 4 / Section 0 — corrections (2026-11-08)
-- **0.1 Rule clarified (AGENTS 4.1):** the seed-42 screen is only a cost filter. When 3-seed results exist, the paired test alone decides. **search_raw is accepted** (paired mean Δ +0.00050, t = 3.17, 11/15 vs base + visit + prod). Its log row was re-decided with a note.
+- **0.1 Rule clarified:** the seed-42 screen is only a cost filter. When 3-seed results exist, the paired test alone decides. **search_raw is accepted** (paired mean Δ +0.00050, t = 3.17, 11/15 vs base + visit + prod). Its log row was re-decided with a note.
   **New reference: `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw, 173 features, dev OOF s42 0.78457, 3-seed mean 0.78464** (s7 0.78488, s2024 0.78446). The existing 3-seed run (save=True) is the reference; a rerun is deterministic and identical. Submission: `submissions/A_d_p3_r_search_raw_3s_oof0.78457.csv` (LB pending).
 - **0.3** Cluster k selection rule made explicit (lift saturation, coded in `notebooks/05_clusters.py`); see "Clusters" above.
 - **0.4** `.gitignore`: `*.zip`, `.venv-cb/`. The histm leakage stamp was refreshed (`pytest -k histm` passed).
@@ -449,7 +449,7 @@ The pure losses are small: each single event type is largely substitutable by th
 - CatBoost (if used) computes ordered target statistics for categorical features inside each training fold. That is a modelling step, not a feature built from labels; the report will state it.
 - Never download or use the public Synerise / RecSys Challenge 2025 data (may contain the target period).
 - Folds fixed in `data/folds.parquet`; `src/cv.log_experiment` is append-only and refuses duplicate exp_ids.
-- Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans in AGENTS.md 0.1 need another machine or CPU fallbacks.
+- Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans need another machine or CPU fallbacks.
 
 ## Next ideas (ranked) — stage C, after approval
 1. ~~C1 LightGBM tuning~~ done (WP-01, see above). WP-02: re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).

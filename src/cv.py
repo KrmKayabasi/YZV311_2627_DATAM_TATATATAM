@@ -93,7 +93,7 @@ def run_holdout(X, y, holdout_val: np.ndarray, fit_predict: FitPredict) -> dict:
 
 # ---------------------------------------------------------------- log
 def update_lb(exp_id: str, lb_auc: float) -> None:
-    """Fill lb_auc of an existing row (the only in-place edit the log allows; AGENTS 6.4).
+    """Fill lb_auc of an existing row (the only in-place edit the log allows).
     Refuses to change an lb_auc that is already set."""
     with open(LOG_PATH) as f:
         rows = list(csv.DictReader(f))

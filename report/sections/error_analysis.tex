@@ -1,0 +1,27 @@
+% Owner: Ömer
+% TODO: update with the single SHAP / calibration / FN-FP pass on the final model (WP-07)
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Error Analysis}\label{sec:errors}
+\begin{table}[t]
+\caption{Segment AUC (development users, seed-42 OOF).}
+\label{tab:segments}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r c c@{}}
+\toprule
+Segment & $n$ & pos. & B4 & current\\
+\midrule
+with purchase history & 111{,}543 & 24.2\% & .7538 & .7584\\
+no purchase history & 98{,}117 & 15.2\% & .7800 & .8026\\
+no history, has carted & 43{,}211 & 12.3\% & .7945 & .8285\\
+visit-only users & 41{,}776 & 19.0\% & .7461 & .7589\\
+inactive $>$ 28 days & 111{,}972 & 10.2\% & .6879 & .7093\\
+1 active day & 79{,}214 & 10.4\% & .6818 & .6983\\
+$>$ 6 active days & 50{,}400 & 36.6\% & .7464 & .7569\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:segments} shows where the model is weak. (i) Users with a \emph{single active day} (38\% of development users) and users \emph{inactive for more than 28 days} have the lowest AUC (0.70--0.71): one day of behaviour carries little information. The promo and cluster families were designed for these segments (context of the only active day, spike-day exposure, cluster-level rates that are stable for rare URLs) but improved them by at most $4\times10^{-4}$. (ii) Ranking \emph{within} buyers is harder (0.758) than within non-buyers (0.803): among users who already buy, the remaining question is timing, for which purchase gaps and overdue ratios help only slightly. (iii) The visit family improved users without purchase history the most (+0.022 in the leave-one-family-out test, vs.\ +0.002 with history), because page-level intent replaces the missing purchase record.
+Limitations: day granularity hides within-day order (search $\rightarrow$ cart $\rightarrow$ buy), and the 11.11 effect cannot be learned from labels, since all labels come from the same window.

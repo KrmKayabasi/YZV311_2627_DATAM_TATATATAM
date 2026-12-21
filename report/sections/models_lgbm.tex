@@ -1,0 +1,7 @@
+% Owner: Ali Mert
+% TODO: WP-01 (80 trials, 3-seed confirmation) supersedes the interim tuning text below; add the pruned model
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\subsection{LightGBM}\label{sec:lgbm}
+LightGBM~\cite{ke2017} handles NaN natively, captures the interactions that the reversed segment effects require, and trains a 5-fold run on 173 features in about 80 seconds on a 10-core CPU, which makes the paired protocol affordable. Feature screening used fixed parameters (learning rate 0.05, 63 leaves, 100 minimum samples per leaf, 0.8 feature and bagging fractions, $\lambda_2 = 1$).
+
+\textbf{Tuning.} 55 LightGBM trials gave +0.0002 over the default parameters and 57 CatBoost trials +0.0005, the best single value so far (0.7850). Both were measured on the folds used for selection, so they are upper bounds until the paired confirmation.

@@ -1,0 +1,62 @@
+% Owner: Ömer
+% TODO: replace the interim table with the final ladder: rule, LR, RF, GBDTs, blend, holdout, LB (WP-07)
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Results}\label{sec:results}
+\begin{table}[t]
+\caption{Model progression. OOF ROC AUC on development users (seed-42 folds, and mean of 3 seeds). LB: public leaderboard.}
+\label{tab:progress}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r c c c c@{}}
+\toprule
+Model & \# & s42 & 3-seed & fold sd & LB\\
+\midrule
+B1 rule: last purchase$^\dagger$ & 1 & .6241 & -- & .0029 & --\\
+B2 rule: last event$^\dagger$ & 1 & .7188 & -- & .0017 & --\\
+B3 logistic regression$^\dagger$ & 28 & .7562 & .7562 & .0015 & --\\
+B4 LightGBM, base$^\dagger$ & 51 & .7734 & .7735 & .0019 & .7700\\
+B4 LightGBM, base & 51 & .7726 & .7726 & .0020 & --\\
+\quad + visit & 108 & .7830 & .7831 & .0017 & --\\
+\quad + prod & 139 & .7843 & .7842 & .0016 & .7816\\
+\quad + search (current ref.) & 173 & \textbf{.7846} & \textbf{.7846} & .0014 & --\\
+\midrule
+LightGBM, tuned$^\ddagger$ & 173 & .7848 & -- & -- & --\\
+CatBoost, tuned$^\ddagger$ & 173 & .7850 & -- & -- & --\\
+\bottomrule
+\multicolumn{6}{@{}p{0.95\columnwidth}@{}}{\scriptsize $^\dagger$All 262k labelled users (before the holdout was sealed). $^\ddagger$Best Optuna trial on the s42 folds used for the search (optimistically biased; confirmation pending).}
+\end{tabular}
+\end{table}
+
+\textbf{Progression.} Table~\ref{tab:progress} shows the path from the baselines to the current model. The current reference improves on B4 by +0.0120 AUC (3-seed mean; every seed-42 fold improves by $>$0.010) and on the best rule baseline by +0.066. The visit family alone contributes +0.0105, the largest single gain. Fold standard deviation also decreases (0.0020 $\rightarrow$ 0.0014). On the public leaderboard, the gain from B4 to the base+visit+prod model is +0.0116, close to its CV gain (+0.0107); the LB--CV gap ($\approx$0.003) does not grow with model strength. The leaderboard was used only for this check.
+
+\textbf{RQ1/RQ2.} With the same LightGBM and folds, purchase-derived features alone give 0.655; adding browsing, cart and search gives 0.784 (+0.130). Purchase features carry no information for users without a purchase (segment AUC 0.498). All-period totals give 0.726, temporal summaries (windows, recency, gaps, momentum) raise this to 0.773 (+0.047), and the label-free LOO id statistics add a further +0.011.
+
+\textbf{RQ3.} Fig.~\ref{fig:contrib} shows the loss when an information type is removed. \emph{Pure} removal drops only columns built from that type alone; \emph{inclusive} removal also drops cross-type columns (e.g., URL same-day buy rates use both visits and purchases). Pure losses are small, so each type is largely substitutable by the others; the large inclusive losses come from cross-type columns that link a page, query or category to buying or carting across all users. This is why a new cart family adds nothing at the margin ($t = 0.2$) while cart information as a whole is worth 0.014 AUC.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, width=\columnwidth, height=4.6cm,
+  bar width=5pt, xmin=0, xmax=16,
+  xlabel={AUC loss when removed ($\times10^{-3}$, 3 seeds)},
+  symbolic y coords={URL stats,search,purchase,cart,visit},
+  ytick=data, y tick label style={font=\footnotesize},
+  x tick label style={font=\footnotesize}, xlabel style={font=\footnotesize},
+  legend style={font=\footnotesize, at={(0.98,0.03)}, anchor=south east},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/precision=1},
+  enlarge y limits=0.15,
+]
+\addplot[fill=gray!35] coordinates {(0.66,visit) (1.94,cart) (4.10,purchase) (0.68,search)};
+\addplot[fill=blue!55] coordinates {(11.69,visit) (14.20,cart) (12.41,purchase) (4.19,search) (8.99,URL stats)};
+\legend{pure, inclusive}
+\end{axis}
+\end{tikzpicture}
+\caption{Total contribution of each information type to the current model (3-seed mean 0.7846). All 15 paired fold deltas are negative in every inclusive row.}
+\label{fig:contrib}
+\end{figure}
+
+\textbf{Top features} (LightGBM gain share): days since the last event 23\%, purchase days 8.5\%, days since the second-to-last visit 6\%.
+\textbf{Prevalence-adjusted metrics} (so far for B4): AP 0.494 at 20\% prevalence is 0.222 at $\hat{\pi}=0.058$; precision@10\% falls from 0.593 to 0.225 (lift@10\% 3.9).

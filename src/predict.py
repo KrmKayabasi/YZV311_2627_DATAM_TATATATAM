@@ -1,4 +1,4 @@
-"""Build a submission from saved test scores (AGENTS.md 6.4).
+"""Build a submission from saved test scores.
 
     python -m src.predict A_base4b            # reads models/A_base4b_test.parquet + log row
     python -m src.predict --set-lb A_base4b 0.7712

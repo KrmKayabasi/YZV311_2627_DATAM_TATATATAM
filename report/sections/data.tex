@@ -1,0 +1,17 @@
+% Owner: Ömer
+% TODO: shorten to the facts that drive later decisions
+% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+\section{Data Understanding}\label{sec:data}
+Five event logs are available: \emph{product\_buy} (676{,}770 rows), \emph{add\_to\_cart} (1.46\,M), \emph{remove\_from\_cart} (654\,k), \emph{search\_query} (2.38\,M; the query is a 16-dimensional code) and \emph{page\_visit} (8.99\,M rows, pre-aggregated per user, day and URL). A product table gives a category (6{,}774 values), a price bucket (0--99) and a 16-dimensional name code for 1.26\,M SKUs. Every train and test user has at least one event, and the event files contain no other users. Timestamps have day granularity.
+
+\textbf{Recency dominates.} The positive rate falls from 50\% for users active on 2022-11-09 to 6\% for users whose last event was more than 112 days ago (Fig.~\ref{fig:recency}); days since the last event alone gives AUC 0.719.
+\textbf{Repeat buying, not ``has bought'', matters.} Users with one purchase day buy again at 16.8\%, barely above non-buyers (15.2\%), but users with two, five and ten purchase days reach 33.6\%, 63.2\% and 81.1\%.
+\textbf{Two populations.} 47\% of train users have no purchase history, yet they contain 35\% of the positives. In this segment, cart and search recency \emph{reverse} direction (AUC 0.48 for add-to-cart recency): users who repeatedly carted without buying are less likely to buy.
+\textbf{Calendar.} Volumes have a weekly cycle (Saturday lowest) and an upward trend. All event types peak on 2022-11-06, four days before the target window, which contains Singles' Day (11.11).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{02_recency_curves.png}
+\caption{Positive rate (train, 20\% base rate) versus days since the last event of each type.}
+\label{fig:recency}
+\end{figure}

@@ -1,4 +1,4 @@
-"""Phase 4 diagnostics (AGENTS 6.2): SHAP, error analysis, prevalence-adjusted metrics.
+"""Phase 4 diagnostics: SHAP, error analysis, prevalence-adjusted metrics.
 
 - SHAP: the tuned LightGBM (final params) is trained on dev users with fold_s42 != 0 (inner 10%
   early stopping) and explained on fold-0 users (out of sample) with LightGBM's exact TreeSHAP

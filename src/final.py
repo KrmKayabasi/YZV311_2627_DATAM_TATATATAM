@@ -1,4 +1,4 @@
-"""Final evaluation and refit (AGENTS 4.1 / 6.3). The ONLY module allowed to touch holdout users.
+"""Final evaluation and refit. The ONLY module allowed to touch holdout users.
 NOTHING here runs without the human's explicit go-ahead.
 
 Model spec (dict / JSON):
