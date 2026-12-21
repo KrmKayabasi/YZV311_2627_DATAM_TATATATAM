@@ -1,5 +1,4 @@
 % Owner: Ömer
-% TODO: state the non-inferiority rule used for pruning
 % Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
 \section{Validation Strategy and Experimental Design}\label{sec:validation}
 \textbf{Why stratified user-level folds.} Train and test share the cutoff and the time windows and differ only in users, so a user-level stratified split mirrors the test situation; a temporal split is not needed. If the negatives were downsampled at random, class-conditional feature distributions are unchanged, so OOF AUC on the 20\%-positive set estimates test AUC without bias~\cite{fawcett2006}. We therefore do not reweight classes.
@@ -7,6 +6,8 @@
 \textbf{Protocol.} A stratified 20\% holdout (52{,}415 users) is sealed and will be scored once, at the end. All selection uses the 209{,}660 development users with three fixed stratified 5-fold assignments (seeds 42, 7, 2024; per-fold positive rate 19.92--20.20\%). Early stopping uses a stratified 10\% inner split of each training fold, so the outer fold only scores.
 
 \textbf{Acceptance rule.} The seed-to-seed noise of the OOF AUC is below $10^{-4}$, but fold-to-fold variation is about $1.5\times10^{-3}$. A candidate is compared with the reference on the same folds: a seed-42 screen ($\Delta>0$ and $\geq 4/5$ positive folds) acts as a cost filter, and acceptance requires the 15 paired fold deltas to have mean $>0$, $t = \bar{\Delta}/(s/\sqrt{15}) > 2$ and at least 11 positive. Since the training sets overlap, $t$ overstates significance~\cite{nadeau2003}; we treat it as a conservative decision threshold, not as a $p$-value.
+
+\textbf{Pruning and model comparison.} Removing features needs a different question: is the smaller set \emph{not worse}? Before looking at the pruning curve we fixed a non-inferiority margin: the smallest feature set whose 3-seed mean AUC is at least the 173-feature reference $-0.0010$ ($-0.0015$ if all opaque SVD components are removed), with no key segment losing more than $0.0020$ (Sec.~\ref{sec:features}). Other models are compared with the pruned LightGBM on the same 15 folds and reported, not accepted or rejected; hyperparameters are searched on the seed-42 folds only, so a search-fold best value is optimistic and only 3-seed confirmations are compared.
 
 \textbf{Shift check.} An adversarial LightGBM separating train from test users reaches AUC 0.536 (train negatives only vs.\ test: 0.514). A null reference that simulates the test prevalence from train users alone gives 0.536 and 0.514. The separability is fully explained by the prevalence difference, so there is no covariate shift to correct.
 
