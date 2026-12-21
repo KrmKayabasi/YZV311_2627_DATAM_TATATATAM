@@ -1,0 +1,180 @@
+{
+ "model": "xgb",
+ "study": "xgb_pruned",
+ "n_trials": 25,
+ "n_complete": 25,
+ "n_pruned": 0,
+ "total_sec": 876.7894337177277,
+ "this_run_sec": 878.7974121570587,
+ "n_features": 40,
+ "specs": [
+  [
+   "base",
+   null
+  ],
+  [
+   "visit",
+   null
+  ],
+  [
+   "prod",
+   null
+  ],
+  [
+   "search",
+   "raw"
+  ]
+ ],
+ "top": [
+  {
+   "number": 24,
+   "value": 0.785180199618468,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 0.1834690237660688,
+    "subsample": 0.7673391099797561,
+    "colsample_bytree": 0.8560230486293123,
+    "nthread": 10,
+    "verbosity": 0,
+    "grow_policy": "lossguide",
+    "reg_alpha": 0.005826693246078686,
+    "reg_lambda": 4.278971415799607,
+    "gamma": 0.652863969564305,
+    "max_bin": 63,
+    "max_leaves": 55
+   },
+   "best_iters": [
+    195,
+    288,
+    241,
+    216,
+    177
+   ],
+   "sec": 35.64110207557678
+  },
+  {
+   "number": 4,
+   "value": 0.7851267562247364,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 0.17654048052495078,
+    "subsample": 0.7600340105889054,
+    "colsample_bytree": 0.6826971955402957,
+    "nthread": 10,
+    "verbosity": 0,
+    "grow_policy": "lossguide",
+    "reg_alpha": 0.0054880470007660455,
+    "reg_lambda": 7.556810141274433,
+    "gamma": 0.4388598863942792,
+    "max_bin": 63,
+    "max_leaves": 81
+   },
+   "best_iters": [
+    120,
+    220,
+    128,
+    152,
+    223
+   ],
+   "sec": 42.80881309509277
+  },
+  {
+   "number": 0,
+   "value": 0.7850525010221506,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 8.471801418819982,
+    "subsample": 0.7993292420985183,
+    "colsample_bytree": 0.40921304830970556,
+    "nthread": 10,
+    "verbosity": 0,
+    "grow_policy": "lossguide",
+    "reg_alpha": 0.004207053950287938,
+    "reg_lambda": 0.0017073967431528124,
+    "gamma": 1.1752647960576212,
+    "max_bin": 255,
+    "max_leaves": 15
+   },
+   "best_iters": [
+    549,
+    663,
+    380,
+    506,
+    632
+   ],
+   "sec": 29.27138924598694
+  },
+  {
+   "number": 22,
+   "value": 0.785050429196932,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 0.31412688851623566,
+    "subsample": 0.8813529437503992,
+    "colsample_bytree": 0.6140012275990487,
+    "nthread": 10,
+    "verbosity": 0,
+    "grow_policy": "lossguide",
+    "reg_alpha": 0.0013949877359297142,
+    "reg_lambda": 3.1573478245531676,
+    "gamma": 0.772661420039062,
+    "max_bin": 255,
+    "max_leaves": 36
+   },
+   "best_iters": [
+    219,
+    540,
+    252,
+    274,
+    325
+   ],
+   "sec": 34.462716817855835
+  },
+  {
+   "number": 13,
+   "value": 0.7850304247053477,
+   "params": {
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "tree_method": "hist",
+    "eta": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 2.6154011213822748,
+    "subsample": 0.8187218633930566,
+    "colsample_bytree": 0.48298984328444444,
+    "nthread": 10,
+    "verbosity": 0,
+    "grow_policy": "lossguide",
+    "reg_alpha": 0.0010577228244546568,
+    "reg_lambda": 0.04639350605409863,
+    "gamma": 2.9014698560596477,
+    "max_bin": 255,
+    "max_leaves": 37
+   },
+   "best_iters": [
+    227,
+    382,
+    114,
+    304,
+    178
+   ],
+   "sec": 26.24896502494812
+  }
+ ]
+}

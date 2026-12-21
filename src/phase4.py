@@ -115,27 +115,27 @@ def retest():
 
 
 # ---------------------------------------------------------------- 2.2 other models
-def final_model(model: str, catid: bool = False, study: str | None = None):
+def final_model(model: str, catid: bool = False, study: str | None = None, tag: str | None = None):
     from src.train import run_experiment
     specs, _, drop = specs_ref()
     d = p4()
     params = final_params(model, tuned(model, study=study))
     cat_cols = None
-    tag = study or model
-    exp = f"A_d_p4_{tag}_3s"
+    out_tag = tag or model
+    exp = f"A_d_p4_{out_tag}_3s"
     if catid:
         specs = specs + [("catid", None)]
         cat_cols = ["catid_main_ccl", "catid_main_ucl", "catid_main_qcl"]
-        exp = f"A_d_p4_{tag}_catid_3s"
-    r = run_experiment(exp, specs, f"final {tag} (tuned, lr {params.get('learning_rate', params.get('eta'))}), 3 seeds"
+        exp = f"A_d_p4_{out_tag}_catid_3s"
+    r = run_experiment(exp, specs, f"final {out_tag} (tuned, study={study or model}, lr {params.get('learning_rate', params.get('eta'))}), 3 seeds"
                        + (" + catid categoricals (CatBoost ordered target statistics, fold-internal)" if catid else ""),
                        track="A", seeds=tuple(SEEDS), params=params, drop=drop, save=True, model=model, cat_cols=cat_cols)
     lg = rep(d["lgbm"]["exp"])
     p = paired_stats(rep(exp), lg)
     record(exp, d["lgbm"]["exp"], "report_only", p)
-    key = tag + ("_catid" if catid else "")
-    d[key] = {"exp": exp, "params": params, "seed_mean": r["oof_auc_seed_mean"], "paired_vs_lgbm": p,
-              "runtime": r["train_runtime_sec"]}
+    key = out_tag + ("_catid" if catid else "")
+    d[key] = {"exp": exp, "study": study or model, "n_features": int(r["n_features"]), "params": params,
+              "seed_mean": r["oof_auc_seed_mean"], "paired_vs_lgbm": p, "runtime": r["train_runtime_sec"]}
     save_p4(d)
     print(exp, round(r["oof_auc_seed_mean"], 5), json.dumps(p))
 
@@ -243,7 +243,13 @@ if __name__ == "__main__":
             if idx + 1 >= len(sys.argv):
                 raise ValueError("--study requires a study name")
             study = sys.argv[idx + 1]
-        final_model(sys.argv[2], catid="--catid" in sys.argv, study=study)
+        tag = None
+        if "--tag" in sys.argv:
+            idx = sys.argv.index("--tag")
+            if idx + 1 >= len(sys.argv):
+                raise ValueError("--tag requires a tag name")
+            tag = sys.argv[idx + 1]
+        final_model(sys.argv[2], catid="--catid" in sys.argv, study=study, tag=tag)
     elif cmd == "blend":
         blend(sys.argv[2].split(",") if len(sys.argv) > 2 else None)
     elif cmd == "diagnose":
