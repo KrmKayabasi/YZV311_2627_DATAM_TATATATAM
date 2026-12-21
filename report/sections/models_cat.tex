@@ -1,5 +1,31 @@
 % Owner: Ali Mert
-% TODO: fill from WP-04: rationale, search space, 3-seed result
-% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+% Updated for WP-04 (20 pruned trials, 3-seed confirmation, 1-seed 173 check, interim erratum) on 2026-12-21.
 \subsection{CatBoost}\label{sec:cat}
-TODO (WP-04).
+CatBoost~\cite{prokhorenkova2018} builds symmetric (oblivious) decision trees with ordered boosting, acting as strong structural regularization against noisy features. All experiments here use numeric features only; the optional \f{--catid} KMeans cluster-id categoricals were \textbf{retired} to keep the pipeline aligned with our parsimony mandate.
+
+\textbf{Tuning-budget record (interim correction).} The interim report erroneously cited ``20 trials'' for CatBoost: the study progressed from 15 trials at interim draft to \textbf{57 archived 173-feature trials} in \f{experiments/optuna/cat.db} (55 complete, 0 pruned, $\approx$13.8\,h; best trial \#52 = 0.78502, search-fold biased). Rather than extending that slow plateaued study to 80 trials, we left it archived and ran a compact \textbf{20-trial} Optuna TPE study (\f{cat_pruned}, dev \f{fold_s42}, 0 pruned, \textbf{1{,}517.2\,s} = 25.3\,min) on the frozen 40-feature set. Best trial \#15 reached 0.78508 (search-fold biased; \f{depth}=7, \f{learning_rate}=0.0317, \f{l2_leaf_reg}=7.63, \f{border_count}=128, \f{random_strength}=0.235, \f{bagging_temperature}=0.656).
+
+\textbf{Confirmation and GBDT summary.} On 40 features, default CatBoost (\f{lr}=0.05, \f{depth}=6, \f{l2}=3.0) scored \textbf{0.78478} (3-seed mean; 187.1\,s). Confirming \f{cat_pruned} at $0.4\times$\f{lr} (0.01269) yielded \f{A_d_p4_cat_3s} = \textbf{0.78527} (seeds: 0.78526, 0.78538, 0.78518; 474.7\,s), beating default CatBoost by \textbf{$+0.00049$} ($t=6.79$, 15/15 positive) while trailing \f{A_d_p4_lgbm_pruned_3s} by $-0.00074$ ($t=-5.54$, 2/15 positive). Reusing archived 173-feature top-\#1 parameters at $0.4\times$\f{lr} (0.01236, \f{depth}=9) gave \f{A_d_p4_cat_173_s42} = 0.78515 (545.3\,s) vs.\ 0.78526 pruned (\f{depth}=7, $+0.00010$, 3/5 folds). Because the two runs use different hyperparameter configurations tuned on their respective feature sets (57-trial \f{depth}=9 vs.\ 20-trial \f{depth}=7), this $+0.00010$ gap reflects the combined effect of feature pruning and tuning rather than pruning alone; nonetheless, the pruned pipeline matches the archived 173-feature score with far cheaper tuning (25.3\,min vs.\ 13.8\,h; Table~\ref{tab:gbdt}).
+
+\begin{table}[t]
+\caption{GBDT comparison on dev users (3-seed $\times$ 5-fold mean OOF ROC AUC unless noted). $\Delta$LGBM: paired 15-fold delta vs.\ \f{A_d_p4_lgbm_pruned_3s}. \emph{s42}: single-seed check comparing 40 vs.\ 173 features.}
+\label{tab:gbdt}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r c c r r@{}}
+\toprule
+Model (config) & \# & 3-seed & $\Delta$LGBM & $t$ / pos & Time (s)\\
+\midrule
+LightGBM (\f{WP-01} tuned) & 173 & .78528 & $-$.00072 & $-9.57$ / 0/15 & 211.2\\
+\textbf{LightGBM (\f{WP-02} pruned)} & \textbf{40} & \textbf{.78602} & -- & -- & \textbf{179.4}\\
+XGBoost (default) & 40 & .78479 & $-$.00121 & $-12.15$ / 0/15 & 57.4\\
+XGBoost (tuned, \f{xgb_pruned}) & 40 & .78568 & $-$.00033 & $-3.53$ / 3/15 & 191.8\\
+XGBoost (tuned, \f{s42}) & 173 & .78487$^\dagger$ & \multicolumn{2}{c}{pruned $+$.00068 (5/5)} & 103.4\\
+CatBoost (default) & 40 & .78478 & $-$.00124 & $-10.55$ / 0/15 & 187.1\\
+CatBoost (tuned, \f{cat_pruned}) & 40 & .78527 & $-$.00074 & $-5.54$ / 2/15 & 474.7\\
+CatBoost (arch.\ \#1, \f{s42}) & 173 & .78515$^\dagger$ & \multicolumn{2}{c}{vs.\ pruned $+$.00010$^\ddagger$ (3/5)} & 545.3\\
+\bottomrule
+\multicolumn{6}{@{}p{0.95\columnwidth}@{}}{\scriptsize $^\dagger$Seed-42 only (compare vs.\ pruned seed-42: XGB .78555, Cat .78526). $^\ddagger$Uses archived 173-feat \f{depth}=9 params (mixes feature set and tuning).}
+\end{tabular}
+\end{table}
