@@ -149,3 +149,53 @@ def test_frozen_feature_matrix_matches_phase3_state():
         assert df.height == expected_rows
         assert df[req_col].null_count() == 0
         assert not df[req_col].is_nan().any()
+
+
+def test_phase4_final_model_study_keeps_model_key(tmp_path, monkeypatch):
+    """--study xgb_pruned must still write A_d_p4_xgb_3s and phase4_state['xgb']."""
+    import sys
+    import types
+
+    calls = {}
+    fake_train = types.ModuleType("src.train")
+
+    def fake_run_experiment(exp_id, specs, change, **kwargs):
+        calls["exp_id"] = exp_id
+        calls["model"] = kwargs.get("model")
+        return {"oof_auc_seed_mean": 0.78, "train_runtime_sec": 1.0, "n_features": 40}
+
+    fake_train.run_experiment = fake_run_experiment
+    monkeypatch.setitem(sys.modules, "src.train", fake_train)
+    saved = {}
+    monkeypatch.setattr(phase4, "specs_ref", lambda: ([("base", None)], "A_d_p4_lgbm_pruned_3s", ["x"]))
+    monkeypatch.setattr(phase4, "tuned", lambda m, rank=0, study=None: {"eta": 0.05})
+    monkeypatch.setattr(phase4, "p4", lambda: {"lgbm": {"exp": "A_d_p4_lgbm_pruned_3s"}})
+    monkeypatch.setattr(phase4, "rep", lambda exp_id: {"exp_id": exp_id})
+    monkeypatch.setattr(phase4, "paired_stats", lambda a, b: {"mean_delta": 0.0, "t": 0.0, "pos": 0, "n": 15, "passed": False})
+    monkeypatch.setattr(phase4, "record", lambda *a, **k: None)
+    monkeypatch.setattr(phase4, "save_p4", lambda d: saved.update(d))
+
+    phase4.final_model("xgb", study="xgb_pruned")
+    assert calls["exp_id"] == "A_d_p4_xgb_3s"
+    assert "xgb" in saved and "xgb_pruned" not in saved
+    assert saved["xgb"]["study"] == "xgb_pruned" and saved["xgb"]["n_features"] == 40
+    assert "lgbm" in saved
+
+
+def test_wp04_handoff_artifacts_and_phase4_state():
+    p4 = json.loads((ROOT / "experiments" / "phase4_state.json").read_text())
+    for key in ("lgbm", "xgb", "cat"):
+        assert key in p4, f"Missing {key} in phase4_state.json"
+        exp = p4[key]["exp"]
+        assert p4[key]["n_features"] == 40
+        for suffix, expected_rows, req_col in [
+            ("_oof.parquet", 209_660, "oof"),
+            ("_test.parquet", 200_000, "score"),
+        ]:
+            path = ROOT / "models" / f"{exp}{suffix}"
+            assert path.exists(), f"Missing WP-04 handoff artifact: {path}"
+            df = pl.read_parquet(path)
+            assert df.height == expected_rows
+            vals = df[req_col].to_numpy()
+            assert np.isfinite(vals).all()
+            assert (vals >= 0.0).all() and (vals <= 1.0).all()
