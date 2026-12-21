@@ -24,7 +24,8 @@ XGB_PARAMS = dict(objective="binary:logistic", eval_metric="logloss", tree_metho
 CAT_PARAMS = dict(loss_function="Logloss", learning_rate=0.05, depth=6, l2_leaf_reg=3.0, thread_count=10,
                   od_type="Iter", od_wait=PATIENCE, use_best_model=True, verbose=False, allow_writing_files=False)
 RF_PARAMS = dict(n_estimators=500, max_features=0.3, min_samples_leaf=50, n_jobs=10)
-DEFAULTS = {"lgbm": LGB_PARAMS, "xgb": XGB_PARAMS, "cat": CAT_PARAMS, "rf": RF_PARAMS}
+LOGREG_PARAMS = dict(C=1.0, l1_ratio=0.0, solver="lbfgs", max_iter=1000)
+DEFAULTS = {"lgbm": LGB_PARAMS, "xgb": XGB_PARAMS, "cat": CAT_PARAMS, "rf": RF_PARAMS, "logreg": LOGREG_PARAMS}
 
 
 def resolved(model: str, params: dict | None) -> dict:
@@ -37,6 +38,13 @@ def lr_of(model: str, p: dict) -> float | None:
 
 def _inner(ytr, seed):
     return train_test_split(np.arange(len(ytr)), test_size=INNER_FRAC, stratify=ytr, random_state=seed)
+
+
+def _signed_log1p(X: np.ndarray) -> np.ndarray:
+    """Map ±inf to NaN and apply sign(x) * log1p(|x|) for scale-robust linear modeling."""
+    x = np.asarray(X, dtype=np.float64)
+    x = np.where(np.isinf(x), np.nan, x)
+    return np.sign(x) * np.log1p(np.abs(x))
 
 
 def make_fit_predict(model: str, seed: int, params: dict | None = None, cat_idx: list[int] | None = None):
@@ -103,6 +111,47 @@ def make_fit_predict(model: str, seed: int, params: dict | None = None, cat_idx:
             m = RandomForestClassifier(random_state=seed, **p).fit(Xtr, ytr)
             return m.predict_proba(Xva)[:, 1], [m.predict_proba(o)[:, 1] for o in others], \
                 {"best_iter": p["n_estimators"], "gain": m.feature_importances_}
+        return fp
+
+    if model == "logreg":
+        from sklearn.impute import SimpleImputer
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.preprocessing import StandardScaler
+
+        lp = dict(p)
+        if "penalty" in lp:
+            pen = lp.pop("penalty")
+            if pen == "l1":
+                lp["l1_ratio"] = 1.0
+            elif pen == "l2":
+                lp["l1_ratio"] = 0.0
+            elif pen == "elasticnet":
+                pass
+            elif pen is None:
+                lp["C"] = np.inf
+                lp["l1_ratio"] = 0.0
+            else:
+                raise ValueError(f"Unsupported penalty: {pen}")
+        l1_ratio = lp.get("l1_ratio", 0.0)
+        if lp.get("solver", "lbfgs") == "lbfgs":
+            if l1_ratio == 1.0:
+                lp["solver"] = "liblinear"
+            elif 0.0 < l1_ratio < 1.0:
+                lp["solver"] = "saga"
+
+        def fp(Xtr, ytr, Xva, yva, others):
+            imp = SimpleImputer(strategy="median", keep_empty_features=True)
+            scl = StandardScaler()
+            Ztr = scl.fit_transform(imp.fit_transform(_signed_log1p(Xtr)))
+            Zva = scl.transform(imp.transform(_signed_log1p(Xva)))
+            Zoth = [scl.transform(imp.transform(_signed_log1p(o))) for o in others]
+            m = LogisticRegression(random_state=seed, **lp).fit(Ztr, ytr)
+            coef = np.asarray(m.coef_[0], dtype=np.float64)
+            gain = np.abs(coef)
+            if gain.sum() == 0:
+                gain = np.ones_like(coef)
+            return m.predict_proba(Zva)[:, 1], [m.predict_proba(Z)[:, 1] for Z in Zoth], \
+                {"best_iter": int(np.max(m.n_iter_)), "gain": gain, "coef": coef.tolist()}
         return fp
 
     raise ValueError(model)
