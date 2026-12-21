@@ -370,5 +370,105 @@
    "pos_folds_pruned_better": 3,
    "runtime": 545.3
   }
+ },
+ "logreg_l2": {
+  "exp": "A_d_p4_logreg_l2_3s",
+  "study": "logreg_l2",
+  "n_features": 40,
+  "params": {
+   "C": 0.01,
+   "l1_ratio": 0.0,
+   "solver": "lbfgs",
+   "max_iter": 1000
+  },
+  "seed_mean": 0.7533102247670388,
+  "paired_vs_lgbm": {
+   "mean_delta": -0.032716288211209324,
+   "t": -99.84914188029198,
+   "pos": 0,
+   "n": 15,
+   "fold_std_delta": -8.088845081347569e-05,
+   "seed_oof_deltas": [
+    -0.03262,
+    -0.03284,
+    -0.03267
+   ],
+   "passed": false
+  },
+  "runtime": 19.4,
+  "n_nonzero": 40
+ },
+ "logreg_l1": {
+  "exp": "A_d_p4_logreg_l1_3s",
+  "study": "logreg_l1",
+  "n_features": 40,
+  "params": {
+   "C": 10.0,
+   "l1_ratio": 1.0,
+   "solver": "lbfgs",
+   "max_iter": 1000
+  },
+  "seed_mean": 0.7532846485824761,
+  "paired_vs_lgbm": {
+   "mean_delta": -0.032740426397683556,
+   "t": -99.25955961452134,
+   "pos": 0,
+   "n": 15,
+   "fold_std_delta": -5.918369846108127e-05,
+   "seed_oof_deltas": [
+    -0.03264,
+    -0.03287,
+    -0.03269
+   ],
+   "passed": false
+  },
+  "runtime": 55.6,
+  "n_nonzero": 40
+ },
+ "rf": {
+  "exp": "A_d_p4_rf_3s",
+  "study": "rf_pruned",
+  "n_features": 40,
+  "params": {
+   "n_estimators": 500,
+   "max_features": 0.392155817041826,
+   "min_samples_leaf": 38,
+   "n_jobs": 10,
+   "max_depth": 16
+  },
+  "seed_mean": 0.7833255055644252,
+  "paired_vs_lgbm": {
+   "mean_delta": -0.002682692925145506,
+   "t": -18.43173386708494,
+   "pos": 0,
+   "n": 15,
+   "fold_std_delta": -3.2959117701328224e-05,
+   "seed_oof_deltas": [
+    -0.00287,
+    -0.00268,
+    -0.00252
+   ],
+   "passed": false
+  },
+  "runtime": 744.0,
+  "base_only": {
+   "exp": "A_d_p4_rf_base_3s",
+   "n_features": 51,
+   "seed_mean": 0.7708914069053541,
+   "paired_vs_rf_pruned": {
+    "mean_delta": -0.012427967941123774,
+    "t": -65.5717798014859,
+    "pos": 0,
+    "n": 15,
+    "fold_std_delta": -3.949916038398039e-05,
+    "seed_oof_deltas": [
+     -0.01221,
+     -0.01254,
+     -0.01255
+    ],
+    "passed": false
+   },
+   "runtime": 504.2
+  }
  }
 }
