@@ -1,0 +1,393 @@
+{
+ "exp_id": "A_d_p4_cat_default_3s",
+ "oof_auc": 0.7848045956854336,
+ "fold_std": 0.0015995679194731102,
+ "fold_aucs": [
+  0.7873803847601266,
+  0.7829977294455068,
+  0.7848508263130995,
+  0.7833086127694121,
+  0.7856150849551744
+ ],
+ "oof_auc_seeds": [
+  0.7848045956854336,
+  0.7849957458929772,
+  0.78454456608697
+ ],
+ "fold_aucs_by_seed": {
+  "42": [
+   0.7873803847601266,
+   0.7829977294455068,
+   0.7848508263130995,
+   0.7833086127694121,
+   0.7856150849551744
+  ],
+  "7": [
+   0.785027190344531,
+   0.7870816366480464,
+   0.782508183720166,
+   0.7844300967021594,
+   0.7859715812130398
+  ],
+  "2024": [
+   0.7815349814876764,
+   0.7811250533171341,
+   0.7880435449085479,
+   0.7843598711894127,
+   0.787871413617501
+  ]
+ },
+ "fold_std_by_seed": {
+  "42": 0.0015995679194731102,
+  "7": 0.001536996342951426,
+  "2024": 0.0029693957244912392
+ },
+ "gain_by_seed": {
+  "42": {
+   "buy_days": 0.067293,
+   "buy_rec": 0.013825,
+   "add_rec": 0.049977,
+   "add_first": 0.013884,
+   "remove_n": 0.012457,
+   "remove_rec": 0.023811,
+   "remove_first": 0.017135,
+   "search_rec": 0.022781,
+   "visit_rec": 0.021447,
+   "buy_price_mean": 0.022865,
+   "any_rec": 0.085058,
+   "any_first": 0.020031,
+   "act_days": 0.030454,
+   "any_n_w7": 0.030317,
+   "visit_cnt_w14": 0.0193,
+   "visit_days_w28": 0.027387,
+   "visit_days_w56": 0.01427,
+   "visit_cnt_max_day": 0.012762,
+   "visit_gap_max": 0.0404,
+   "visit_rec2": 0.015883,
+   "visit_overdue_mean": 0.0177,
+   "visit_rec_minus_gap": 0.009321,
+   "visit_url_lpop_mean": 0.012544,
+   "visit_url_personal_share": 0.012572,
+   "visit_url_popular_share": 0.015662,
+   "visit_url_buyday_max": 0.039483,
+   "visit_url_buyday_max_w28": 0.018339,
+   "visit_url_addday_max": 0.076993,
+   "visit_url_hi_buyday_rec": 0.011133,
+   "p_cat_entropy": 0.04727,
+   "p_cat_overdue_min": 0.020346,
+   "p_cat_overdue_closest1": 0.020145,
+   "p_cat_repeat_rate_mean": 0.017051,
+   "p_cat_repeat_rate_max": 0.021818,
+   "p_main_cat_repeat_rate": 0.015407,
+   "s_default_share": 0.017375,
+   "s_nd_rec": 0.019892,
+   "s_default_rec": 0.011248,
+   "s_nd_first": 0.015725,
+   "s_q_addday_max": 0.01864
+  },
+  "7": {
+   "buy_days": 0.06858,
+   "buy_rec": 0.01317,
+   "add_rec": 0.055344,
+   "add_first": 0.011983,
+   "remove_n": 0.010738,
+   "remove_rec": 0.022414,
+   "remove_first": 0.018354,
+   "search_rec": 0.021935,
+   "visit_rec": 0.022726,
+   "buy_price_mean": 0.023723,
+   "any_rec": 0.077955,
+   "any_first": 0.018561,
+   "act_days": 0.025467,
+   "any_n_w7": 0.029203,
+   "visit_cnt_w14": 0.020917,
+   "visit_days_w28": 0.024574,
+   "visit_days_w56": 0.013142,
+   "visit_cnt_max_day": 0.01281,
+   "visit_gap_max": 0.040707,
+   "visit_rec2": 0.020547,
+   "visit_overdue_mean": 0.014601,
+   "visit_rec_minus_gap": 0.009406,
+   "visit_url_lpop_mean": 0.012495,
+   "visit_url_personal_share": 0.011759,
+   "visit_url_popular_share": 0.015603,
+   "visit_url_buyday_max": 0.038355,
+   "visit_url_buyday_max_w28": 0.027278,
+   "visit_url_addday_max": 0.077463,
+   "visit_url_hi_buyday_rec": 0.013385,
+   "p_cat_entropy": 0.04715,
+   "p_cat_overdue_min": 0.017416,
+   "p_cat_overdue_closest1": 0.020824,
+   "p_cat_repeat_rate_mean": 0.017664,
+   "p_cat_repeat_rate_max": 0.020343,
+   "p_main_cat_repeat_rate": 0.019124,
+   "s_default_share": 0.019256,
+   "s_nd_rec": 0.02063,
+   "s_default_rec": 0.011716,
+   "s_nd_first": 0.01488,
+   "s_q_addday_max": 0.017801
+  },
+  "2024": {
+   "buy_days": 0.073897,
+   "buy_rec": 0.01465,
+   "add_rec": 0.050662,
+   "add_first": 0.01208,
+   "remove_n": 0.010807,
+   "remove_rec": 0.023979,
+   "remove_first": 0.018659,
+   "search_rec": 0.027561,
+   "visit_rec": 0.025301,
+   "buy_price_mean": 0.021045,
+   "any_rec": 0.091683,
+   "any_first": 0.019117,
+   "act_days": 0.031881,
+   "any_n_w7": 0.025011,
+   "visit_cnt_w14": 0.015579,
+   "visit_days_w28": 0.027189,
+   "visit_days_w56": 0.016911,
+   "visit_cnt_max_day": 0.011328,
+   "visit_gap_max": 0.0434,
+   "visit_rec2": 0.011172,
+   "visit_overdue_mean": 0.012347,
+   "visit_rec_minus_gap": 0.009749,
+   "visit_url_lpop_mean": 0.0105,
+   "visit_url_personal_share": 0.010502,
+   "visit_url_popular_share": 0.013376,
+   "visit_url_buyday_max": 0.037784,
+   "visit_url_buyday_max_w28": 0.019864,
+   "visit_url_addday_max": 0.081562,
+   "visit_url_hi_buyday_rec": 0.011092,
+   "p_cat_entropy": 0.049119,
+   "p_cat_overdue_min": 0.019426,
+   "p_cat_overdue_closest1": 0.01933,
+   "p_cat_repeat_rate_mean": 0.014382,
+   "p_cat_repeat_rate_max": 0.019221,
+   "p_main_cat_repeat_rate": 0.017894,
+   "s_default_share": 0.020403,
+   "s_nd_rec": 0.017804,
+   "s_default_rec": 0.011264,
+   "s_nd_first": 0.01432,
+   "s_q_addday_max": 0.018147
+  }
+ },
+ "oof_auc_seed_mean": 0.7847816358884603,
+ "best_iters": [
+  500,
+  815,
+  554,
+  736,
+  562
+ ],
+ "segments": {
+  "with_hist": {
+   "auc": 0.7590807103606435,
+   "n": 111543,
+   "pos_rate": 0.2422832450265817
+  },
+  "no_hist": {
+   "auc": 0.8021951820551934,
+   "n": 98117,
+   "pos_rate": 0.1519308580572174
+  },
+  "cart_active_w28": {
+   "auc": 0.7637204684613219,
+   "n": 43099,
+   "pos_rate": 0.3727000626464651
+  },
+  "no_hist_cart_user": {
+   "auc": 0.8283209310423235,
+   "n": 43211,
+   "pos_rate": 0.12304737219689431
+  },
+  "visit_only": {
+   "auc": 0.7580184608170524,
+   "n": 41776,
+   "pos_rate": 0.19042033703561853
+  },
+  "inactive_28d": {
+   "auc": 0.7103271951558322,
+   "n": 111972,
+   "pos_rate": 0.10177544386096524
+  },
+  "act_days_Q1(<=1)": {
+   "auc": 0.698014663902384,
+   "n": 79214,
+   "pos_rate": 0.10435024111899412
+  },
+  "act_days_Q2(1,2]": {
+   "auc": 0.7404684142051653,
+   "n": 29585,
+   "pos_rate": 0.15967551123880344
+  },
+  "act_days_Q3(2,6]": {
+   "auc": 0.7547662541362004,
+   "n": 50461,
+   "pos_rate": 0.20824002695150712
+  },
+  "act_days_Q4(>6)": {
+   "auc": 0.7574111373257055,
+   "n": 50400,
+   "pos_rate": 0.3657539682539683
+  }
+ },
+ "n_features": 40,
+ "top_gain": [
+  [
+   "any_rec",
+   0.08506
+  ],
+  [
+   "visit_url_addday_max",
+   0.07699
+  ],
+  [
+   "buy_days",
+   0.06729
+  ],
+  [
+   "add_rec",
+   0.04998
+  ],
+  [
+   "p_cat_entropy",
+   0.04727
+  ],
+  [
+   "visit_gap_max",
+   0.0404
+  ],
+  [
+   "visit_url_buyday_max",
+   0.03948
+  ],
+  [
+   "act_days",
+   0.03045
+  ],
+  [
+   "any_n_w7",
+   0.03032
+  ],
+  [
+   "visit_days_w28",
+   0.02739
+  ],
+  [
+   "remove_rec",
+   0.02381
+  ],
+  [
+   "buy_price_mean",
+   0.02286
+  ],
+  [
+   "search_rec",
+   0.02278
+  ],
+  [
+   "p_cat_repeat_rate_max",
+   0.02182
+  ],
+  [
+   "visit_rec",
+   0.02145
+  ],
+  [
+   "p_cat_overdue_min",
+   0.02035
+  ],
+  [
+   "p_cat_overdue_closest1",
+   0.02014
+  ],
+  [
+   "any_first",
+   0.02003
+  ],
+  [
+   "s_nd_rec",
+   0.01989
+  ],
+  [
+   "visit_cnt_w14",
+   0.0193
+  ],
+  [
+   "s_q_addday_max",
+   0.01864
+  ],
+  [
+   "visit_url_buyday_max_w28",
+   0.01834
+  ],
+  [
+   "visit_overdue_mean",
+   0.0177
+  ],
+  [
+   "s_default_share",
+   0.01738
+  ],
+  [
+   "remove_first",
+   0.01713
+  ],
+  [
+   "p_cat_repeat_rate_mean",
+   0.01705
+  ],
+  [
+   "visit_rec2",
+   0.01588
+  ],
+  [
+   "s_nd_first",
+   0.01572
+  ],
+  [
+   "visit_url_popular_share",
+   0.01566
+  ],
+  [
+   "p_main_cat_repeat_rate",
+   0.01541
+  ]
+ ],
+ "specs": [
+  [
+   "base",
+   null
+  ],
+  [
+   "visit",
+   null
+  ],
+  [
+   "prod",
+   null
+  ],
+  [
+   "search",
+   "raw"
+  ]
+ ],
+ "model": "cat",
+ "cat_cols": [],
+ "params": {
+  "loss_function": "Logloss",
+  "learning_rate": 0.05,
+  "depth": 6,
+  "l2_leaf_reg": 3.0,
+  "thread_count": 10,
+  "od_type": "Iter",
+  "od_wait": 200,
+  "use_best_model": true,
+  "verbose": false,
+  "allow_writing_files": false
+ },
+ "test_mean": 0.17271811443208332,
+ "oof_mean": 0.19995669245156905,
+ "n_dev": 209660,
+ "protocol": "dev-only CV, inner 10% ES",
+ "train_runtime_sec": 187.1
+}
