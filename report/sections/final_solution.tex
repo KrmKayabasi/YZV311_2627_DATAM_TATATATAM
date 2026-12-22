@@ -1,5 +1,6 @@
 % Owner: Ömer
-% TODO: chosen model, parsimony rule, holdout score, refit, Kaggle result (WP-07)
-% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+% Finalized for WP-07 (2026-12-22): parsimony decision, sealed holdout, 262k fullfit.
 \section{Final Solution}\label{sec:final}
-TODO (WP-07).
+\textbf{Parsimony-aware selection.} Across the four pruned models (\f{lgbm}, \f{xgb}, \f{cat}, \f{rf}), grid search on seed-42 dev OOF selected rank-average weights $(0.5, 0.2, 0.2, 0.1)$, reaching 0.78635 (3-seed mean; $\Delta=+0.00034$, $t=9.35$, 15/15 positive vs.\ \f{LGBM-40}; LR logit stacking 0.78633). Our pre-specified rule adopts ensembling only if $\Delta \geq 0.0005$ in addition to statistical consistency, to justify multi-library complexity and loss of calibration (ECE 0.0015 $\rightarrow$ 0.3000). Because $+0.00034 < 0.0005$, we lock \textbf{\f{A_d_p4_lgbm_pruned_3s}} (40 interpretable features, single library, calibrated probabilities) in \f{configs/final_spec.json}.
+
+\textbf{One-time sealed holdout and full refit.} After recorded three-member approval, \f{src/final.py holdout} scored the sealed 20\% holdout (52{,}415 users) exactly once, yielding \textbf{0.78614 AUC} ($+0.00012$ vs.\ 3-seed dev mean 0.78602), confirming zero selection overfitting. Segment AUCs track dev closely (Table~\ref{tab:segments}). Retraining on all 262{,}075 labelled users (\f{src/final.py fullfit}, fixed 869 rounds $= 1.1\times$ mean CV best iteration, averaged over seeds $\{42, 7, 2024\}$) produced \f{submissions/final_A_d_p4_lgbm_pruned_3s.csv} (200{,}000 rows, exact \f{sample_submission.csv} order, zero NaNs, mean 0.1724, range $[0.0041, 0.9558]$, Spearman 0.9975 vs.\ dev-CV test scores), with the dev rank-average blend prepared as the secondary fallback submission.

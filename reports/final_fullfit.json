@@ -1,0 +1,37 @@
+{
+ "exp_id": "A_d_p4_lgbm_pruned_3s",
+ "n_train_users": 262075,
+ "n_features": 40,
+ "fixed_rounds": 869,
+ "seeds": [
+  42,
+  7,
+  2024
+ ],
+ "holdout_auc": 0.786138,
+ "spearman_fullfit_vs_dev_cv_test": 0.997472,
+ "primary_submission": {
+  "csv": "submissions/final_A_d_p4_lgbm_pruned_3s.csv",
+  "source_parquet": "models/final_test.parquet",
+  "rows": 200000,
+  "mean": 0.172375,
+  "std": 0.152436,
+  "min": 0.00411,
+  "p10": 0.035136,
+  "p50": 0.118092,
+  "p90": 0.392182,
+  "max": 0.95582
+ },
+ "fallback_submission": {
+  "csv": "submissions/fallback_A_d_p4_blend_dev.csv",
+  "source_parquet": "models/A_d_p4_blend_test.parquet",
+  "rows": 200000,
+  "mean": 0.500003,
+  "std": 0.288675,
+  "min": 5e-06,
+  "p10": 0.100005,
+  "p50": 0.500003,
+  "p90": 0.900001,
+  "max": 1.0
+ }
+}

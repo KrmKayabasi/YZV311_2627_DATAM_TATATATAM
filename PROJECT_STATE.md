@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM tuning) done; the tuned LightGBM `A_d_p4_lgbm_top1_3s` is the new Track A reference (`experiments/phase4_state.json["lgbm"]`)._
+_Last update: 2026-12-22. All phases (1–5) complete: WP-01/02/03/04/06/08 merged; WP-07 blend check, parsimony-aware selection (`A_d_p4_lgbm_pruned_3s`, 40 features), one-time sealed holdout (`0.78614`), 262k `fullfit`, single-pass SHAP/calibration/error diagnostics, and final IEEE LaTeX report completed._
 
 ## Status
 | Phase | State |
@@ -9,8 +9,8 @@ _Last update: 2026-12-18. Phases 1–3b done. Stage C started: WP-01 (LightGBM t
 | 2. Validation design + baselines | **done** (`src/cv.py`, `src/features/base.py`, `src/baselines.py`, `src/adversarial.py`, `src/report_metrics.py`) |
 | 3. Feature families | **done**: all families built, leakage-tested, evaluated; see "Phase 3" below |
 | 3b. Paired rule, total contribution, promo, cluster | **done** (no new family accepted) |
-| 4. Modelling (stage C) | **in progress**: WP-01 LightGBM tuning done; WP-02 (re-screen) and WP-04/05/06 (xgb, cat, rf) next |
-| 5. Report | not started |
+| 4. Modelling & pruning (`WP-01/02/04/06/07`) | **done**: `173 → 40` frozen, GBDTs/LR/RF compared, `A_d_p4_lgbm_pruned_3s` chosen (`0.78602` dev / **`0.78614` holdout**) |
+| 5. Diagnostics & final report (`WP-07`) | **done** (LaTeX ready in `report/final/main.tex`; PDF compiles on Overleaf / `tectonic`) |
 
 **Protocol (since 2026-11-07):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
@@ -442,6 +442,16 @@ The pure losses are small: each single event type is largely substitutable by th
 - All three pass the paired rule; the differences between them (≤ 0.00017) are within noise. Winner by 3-seed mean: **top1** → `phase4_state.json["lgbm"]`, the reference for WP-02, WP-04/05/06 and WP-09. Segment AUC (top1, s42): with purchase history 0.7594, without 0.8026.
 - Part of the gain likely comes from the lower final learning rate (0.02 vs 0.05) rather than from the tuned tree shape; not separated (not needed for the decision).
 - `src.phase4 confirm_lgbm` is now resumable: a config whose report already exists is reused instead of retrained (the log is append-only).
+
+## WP-02 / WP-04 / WP-06 / WP-07 — Final Model Ladder, Holdout & Diagnostics (2026-12-20 … 2026-12-22)
+
+- **WP-02 (`src/select.py`, `reports/feature_selection.json`):** 4-stage dev-only pruning reduced **`173 → 165 → 127 → 85 → 40` features** (**−76.9%**, 0/12 opaque `p_svd*`; `base=14`, `visit=15`, `prod=6`, `search_raw=5`). Frozen **`A_d_p4_lgbm_pruned_3s`** = **0.78602** (3-seed dev mean; **+0.00072, t = 9.57, 15/15** vs. 173-feat `A_d_p4_lgbm_top1_3s` at `0.78528`). Track B (`hist`/`histm`) remains retired (= Track A).
+- **WP-04 (`xgb_pruned` 25 trials, `cat_pruned` 20 trials):** XGBoost `0.78479` (default) → **`0.78568`** (`+0.00088`, 15/15; −0.00033 vs. LGBM-40, 3/15; 1-seed 173 check `0.78487`, pruned +0.00068 5/5). CatBoost `0.78478` (default) → **`0.78527`** (`+0.00049`, 15/15; −0.00074 vs. LGBM-40, 2/15; 1-seed archived depth-9 173 check `0.78515`). Archived 57-trial `cat.db` (~13.8 h) untouched; `--catid` retired.
+- **WP-06 (LR & RF):** L2/L1 Logistic Regression (fold-internal median impute + signed `log1p` + scaling): **`0.75331` / `0.75328`** (−0.0327 vs. LGBM-40, 0/15). Random Forest (`rf_pruned`, 20 trials, 500 trees): **`0.78333`** (−0.00268 vs. LGBM-40, 0/15; +0.03003 vs. L2 LR); RF on 51 `base` features only: **`0.77089`** (other channels add +0.01243, 15/15).
+- **WP-07 Blend & Parsimony Decision (`configs/final_spec.json`, `reports/A_d_p4_blend.json`):** Rank-average blend (`lgbm 0.5 + xgb 0.2 + cat 0.2 + rf 0.1`) achieved **0.78635** (3-seed mean; `Δ = +0.00034`, `t = 9.35`, 15/15 vs. LGBM-40); LR logit stacking = `0.78633`. Under the pre-specified parsimony rule (`Δ ≥ 0.0005` required to justify ensemble complexity and loss of calibration: ECE `0.00147 → 0.30000`, Brier `0.12884 → 0.24137`), **`A_d_p4_lgbm_pruned_3s` (40 features)** was selected as the final model (fallback CSV: `A_d_p4_blend`).
+- **One-Time Sealed Holdout (`experiments/holdout_used.json`, `reports/final_holdout.json`, 1 run, `forced=false`):** **`0.78614`** (`0.786138`, **`+0.00012`** vs. 3-seed dev mean `0.78602`). Holdout segments: `with_hist` `0.7586`, `no_hist` `0.8051`, `no_hist_cart_user` `0.8334`, `cart_active_w28` `0.7616`, `visit_only` `0.7509`, `inactive_28d` `0.7147`, `act_days_Q1(<=1)` `0.7044`, `Q2` `0.7361`, `Q3` `0.7603`, `Q4(>6)` `0.7557`.
+- **Full Refit & Submissions (`reports/final_fullfit.json`, git-ignored CSVs):** 262,075 labelled users, 869 fixed rounds × 3 seeds → `submissions/final_A_d_p4_lgbm_pruned_3s.csv` (200,000 rows, mean `0.17238`, std `0.15244`, range `[0.00411, 0.95582]`, Spearman vs. dev-CV test **`0.99747`**); fallback `submissions/fallback_A_d_p4_blend_dev.csv` (200,000 rows, rank-average, mean `0.50000`).
+- **Single-Pass Diagnostics (`src/diagnose.py`, `reports/diagnostics.json`, `notebooks/06_error_analysis.ipynb`):** Top TreeSHAP drivers (`any_rec` `0.244`, `visit_url_addday_max` `0.171`, `p_cat_entropy` `0.151`, `buy_days` `0.132`, `visit_rec2` `0.089`); LGBM-40 calibration (`Brier=0.12884`, `LogLoss=0.40897`, `ECE=0.00147`); EM test prior `π̂ = 0.0574` (`AP` `0.5092 → 0.2301`, `P@5%` `0.6940 → 0.2982`, `Lift@5%` `3.47 → 5.19`, `P@10%` `0.6086 → 0.2303`, `Lift@10%` `3.04 → 4.01`).
 
 ## Decisions
 - Interim cache: polars + parquet, Int32 ids, UInt8 vectors, `dbt` as integer days (data is day-granular).
