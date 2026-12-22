@@ -52,6 +52,7 @@ def test_diagnostics_blend_and_figures_present():
     assert (ROOT / "reports" / "final_fullfit.json").exists()
     for name in ("shap_summary.png", "shap_dependence_top6.png", "err_calibration.png"):
         assert (ROOT / "reports" / "figures" / name).exists()
+    for name in ("shap_summary.png", "err_calibration.png"):  # figures used in the report
         assert (ROOT / "report" / "final" / "figures" / name).exists()
 
 

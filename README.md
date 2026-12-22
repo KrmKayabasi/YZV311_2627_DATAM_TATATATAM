@@ -36,7 +36,7 @@ pip install -r requirements.txt pytest
 |---|---|---|
 | 1. Type and cache the raw data | `python -c "from src.io import build_interim, build_dedup; build_interim(); build_dedup()"` | `data/interim/` |
 | 2. Tests, including leakage tests | `python -m pytest -q` | stamps in `data/features/_leak_ok/` |
-| 3. Feature selection (available after WP-02) | `python -m src.select` | `reports/feature_selection.json` |
+| 3. Feature selection | `python -m src.select` | `reports/feature_selection.json` |
 | 4. Tuning (optional, hours) | `python -m src.tune lgbm --trials 80` | `reports/tuning/` |
 | 5. Final model runs, 3 seeds | `python -m src.phase4 final xgb` (or `rf`; `cat` with `.venv-cb`) | `models/`, `experiments/log.csv` |
 | 6. Blend check | `python -m src.phase4 blend` | `reports/` |
@@ -44,8 +44,8 @@ pip install -r requirements.txt pytest
 | 8. Refit on all labelled users and score the test set | `python -m src.final fullfit --spec configs/final_spec.json --out models/final_test.parquet` | `models/final_test.parquet` |
 
 - **Do not skip step 2.** Feature families are only loaded if their leakage test has passed for the current code. If you see a missing or stale stamp error, run the tests again.
-- `configs/final_spec.json` is created in WP-07, when the final model is chosen.
-- `python -m src.final holdout --spec configs/final_spec.json` scores the sealed holdout. It runs **once**, after all three members approve. Never use `--force`.
+- `configs/final_spec.json` holds the final model: `A_d_p4_lgbm_pruned_3s` (LightGBM, 40 features).
+- `python -m src.final holdout --spec configs/final_spec.json` scores the sealed holdout. It was run **once** (AUC 0.78614, `experiments/holdout_used.json`). Do not run it again and never use `--force`.
 
 ## 3. Rules the code enforces
 

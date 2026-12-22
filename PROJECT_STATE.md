@@ -12,11 +12,11 @@ _Last update: 2026-12-22. All phases (1–5) complete: WP-01/02/03/04/06/08 merg
 | 4. Modelling & pruning (`WP-01/02/04/06/07`) | **done**: `173 → 40` frozen, GBDTs/LR/RF compared, `A_d_p4_lgbm_pruned_3s` chosen (`0.78602` dev / **`0.78614` holdout**) |
 | 5. Diagnostics & final report (`WP-07`) | **done** (LaTeX ready in `report/final/main.tex`; PDF compiles on Overleaf / `tectonic`) |
 
-**Protocol (since 2026-11-07):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout is scored once at the end (`src/final.py`); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
+**Protocol (since 2026-11-07):** the 20% holdout (`holdout_val`) is sealed. All CV, feature selection, tuning and early stopping use the **dev users only** (209,660; existing `fold_s*`), early stopping on an inner 10% split. The holdout was scored once at the end (`src/final.py`, 2026-12-22, AUC 0.78614); the final submission is a refit on all labelled users. Experiment ids under this protocol start with `A_d_` / `B_d_`. Earlier ids (`A_base1..4`, `A_base4b`) used all 262k users and are not comparable.
 
-**Best Track A (reference since 2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
+**Final model: `A_d_p4_lgbm_pruned_3s` (40 features, 3-seed dev OOF 0.78602).** **Phase 3 reference (2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
 
-Submissions: `submissions/A_base4b_oof0.77339.csv` (LB: pending).
+Public LB so far: `A_base4b` 0.76999, `A_d_p3_prod_3s` 0.78160. Final submissions: see `reports/final_fullfit.json`.
 
 Leakage gate: `pytest -q` (tests/test_leakage.py) must pass for a family before `src.build_features` accepts it (code-hash stamps in `data/features/_leak_ok/`).
 
