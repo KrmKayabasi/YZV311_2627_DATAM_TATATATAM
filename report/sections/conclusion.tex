@@ -1,5 +1,4 @@
 % Owner: Ömer
-% TODO: update the numbers to the final model
-% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
+% Finalized for WP-07 (2026-12-22).
 \section{Conclusion}\label{sec:conclusion}
-A leakage-tested pipeline, a sealed holdout and a paired acceptance rule let us measure gains of a few $10^{-4}$ AUC reliably. The largest gain (+0.0105) comes from label-free LOO statistics that describe which pages precede purchases across all users; purchase history alone is weak (0.655). The current model reaches 0.7846 OOF AUC (+0.012 over the LightGBM baseline).
+A leakage-tested pipeline, SHA-256 read-only preprocessing, a sealed holdout and a paired 15-fold acceptance rule let us isolate sub-$10^{-3}$ AUC effects rigorously. Label-free LOO browsing statistics deliver the largest gain ($+0.0105$), while purchase history alone fails on non-buyers (AUC 0.498). Four-stage pruning cuts 173 features to 40 interpretable columns ($-76.9\%$) and \emph{improves} LightGBM (+0.00072, 15/15), generalizing to XGBoost (+0.00068 s42) and matching archived CatBoost at $33\times$ lower tuning cost. Selected under our parsimony rule over a 4-model blend ($\Delta=+0.00034$), calibrated \f{LGBM-40} (ECE 0.0015) achieves 0.78602 3-seed dev OOF and \textbf{0.78614} on the one-time sealed holdout ($+0.0135$ over dev B4). Future gains beyond tabular features likely require sequence or neural embeddings over raw clickstreams and PQ codes.

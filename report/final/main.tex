@@ -54,7 +54,7 @@
 \maketitle
 
 \begin{abstract}
-TODO (WP-07): task, approach, final feature count, final dev OOF and holdout AUC, main finding.
+We predict 14-day e-commerce purchase propensity (\f{purchase_next_14d}) for 200{,}000 test users from 140 days of multi-channel event logs (purchases, cart actions, searches, and page visits; 14.16\,M rows) using ROC AUC. Our pipeline enforces mechanical leakage firewalls, SHA-256 read-only raw-data verification, a stratified 80/20 development/holdout split, and a paired 15-fold acceptance rule. Controlled family ablations show that label-free leave-one-user-out (LOO) URL statistics dominate marginal gains ($+0.01048$ AUC). A four-stage dev-only pruning pipeline reduces 173 accepted features to 40 interpretable features ($-76.9\%$, zero opaque SVD components) while \emph{improving} 3-seed dev OOF AUC from 0.78528 to 0.78602 ($+0.00072$, $t=9.57$, 15/15 folds). Across a complexity ladder spanning rules (0.624/0.719), regularized logistic regression (0.7533), Random Forest (0.7709 base / 0.7833 pruned), CatBoost (0.7853), XGBoost (0.7857), LightGBM (0.7860), and a 4-model rank-average blend (0.7864, $\Delta=+0.00034$), a pre-specified parsimony rule selects single calibrated \f{LGBM-40} (Brier 0.1288, ECE 0.0015 vs.\ 0.3000 rank-average). Scored once on the sealed 20\% holdout (52{,}415 users), \f{LGBM-40} achieves \textbf{0.78614} AUC ($+0.00012$ vs.\ dev CV).
 \end{abstract}
 
 \begin{IEEEkeywords}

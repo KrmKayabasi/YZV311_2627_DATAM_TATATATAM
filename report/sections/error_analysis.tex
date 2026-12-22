@@ -1,27 +1,43 @@
 % Owner: Ömer
-% TODO: update with the single SHAP / calibration / FN-FP pass on the final model (WP-07)
-% Initial text: interim report (2026-12-13); verify every number against experiments/log.csv.
-\section{Error Analysis}\label{sec:errors}
+% Finalized for WP-07 single-pass SHAP, calibration and error analysis (2026-12-22).
+\section{Interpretability, Calibration and Error Analysis}\label{sec:errors}
+\textbf{TreeSHAP and cross-model agreement.} Exact TreeSHAP~\cite{lundberg2017} on 20{,}000 out-of-sample fold-0 dev users (Fig.~\ref{fig:shap}) ranks \f{any_rec} (mean $|$SHAP$|$ 0.244), \f{visit_url_addday_max} (0.171), \f{p_cat_entropy} (0.151), \f{buy_days} (0.132) and \f{visit_rec2} (0.089) highest, confirming recency decay, sharp repeat-buying jumps at $\geq 2$ purchase days, and strong high-intent URL effects. Across all 40 frozen features, Spearman rank correlation is high among tree importances (\f{lgbm_shap} vs.\ \f{xgb_gain} 0.689, \f{lgbm_gain} 0.682, \f{cat_gain} 0.577; top-10 overlap 9/10 with XGB, 7/10 with LGBM gain, 6/10 with CatBoost and L2 LR). Linear coefficients correlate tightly with each other (0.990) but diverge from tree ranks (0.01--0.43) under collinearity and reversed segment signs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{shap_summary.png}
+\caption{TreeSHAP beeswarm (top 20 features, 20k out-of-sample fold-0 dev users, \f{LGBM-40}). Gray points indicate NaN (no channel history).}
+\label{fig:shap}
+\end{figure}
+
+\textbf{Calibration.} Fig.~\ref{fig:calib} compares 10-bin reliability curves on dev OOF s42 (base rate 0.2000). \f{LGBM-40} achieves the best Brier score (0.1288), log-loss (0.4090) and expected calibration error (ECE 0.0015; mean pred.\ 0.1999), ahead of XGB-40 (0.1290 / 0.0019), CatBoost-40 (0.1290 / 0.0028), RF-40 (0.1295 / 0.0044) and L2 LR (0.1356 / 0.0102). Rank-averaging pushes predictions to Uniform$(0,1]$ (mean 0.5000, Brier 0.2414, ECE 0.3000), destroying probability calibration.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{err_calibration.png}
+\caption{Left: 10-bin reliability curves on dev OOF s42. Right: \f{LGBM-40} predicted probability separation (negatives vs.\ positives).}
+\label{fig:calib}
+\end{figure}
+
 \begin{table}[t]
-\caption{Segment AUC (development users, seed-42 OOF).}
+\caption{Seven-segment AUC progression (dev OOF s42) and final \f{LGBM-40} sealed holdout (HO).}
 \label{tab:segments}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l r r c c@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r c c c c c@{}}
 \toprule
-Segment & $n$ & pos. & B4 & current\\
+Segment & $n_{\text{dev}}$ & B4 & L2 LR & RF-40 & \textbf{LGBM-40} & HO\\
 \midrule
-with purchase history & 111{,}543 & 24.2\% & .7538 & .7584\\
-no purchase history & 98{,}117 & 15.2\% & .7800 & .8026\\
-no history, has carted & 43{,}211 & 12.3\% & .7945 & .8285\\
-visit-only users & 41{,}776 & 19.0\% & .7461 & .7589\\
-inactive $>$ 28 days & 111{,}972 & 10.2\% & .6879 & .7093\\
-1 active day & 79{,}214 & 10.4\% & .6818 & .6983\\
-$>$ 6 active days & 50{,}400 & 36.6\% & .7464 & .7569\\
+with history & 111{,}543 & .7538 & .7502 & .7581 & \textbf{.7597} & .7586\\
+no history & 98{,}117 & .7800 & .7417 & .7994 & \textbf{.8040} & .8051\\
+no hist., carted & 43{,}211 & .7945 & .7793 & .8239 & \textbf{.8312} & .8334\\
+visit-only & 41{,}776 & .7461 & .6896 & .7575 & \textbf{.7586} & .7509\\
+inactive $>$28\,d & 111{,}972 & .6879 & .6513 & .7068 & \textbf{.7119} & .7147\\
+1 active day & 79{,}214 & .6818 & .6505 & .6961 & \textbf{.6991} & .7044\\
+$>$6 active days & 50{,}400 & .7464 & .7306 & .7558 & \textbf{.7589} & .7557\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:segments} shows where the model is weak. (i) Users with a \emph{single active day} (38\% of development users) and users \emph{inactive for more than 28 days} have the lowest AUC (0.70--0.71): one day of behaviour carries little information. The promo and cluster families were designed for these segments (context of the only active day, spike-day exposure, cluster-level rates that are stable for rare URLs) but improved them by at most $4\times10^{-4}$. (ii) Ranking \emph{within} buyers is harder (0.758) than within non-buyers (0.803): among users who already buy, the remaining question is timing, for which purchase gaps and overdue ratios help only slightly. (iii) The visit family improved users without purchase history the most (+0.022 in the leave-one-family-out test, vs.\ +0.002 with history), because page-level intent replaces the missing purchase record.
-Limitations: day granularity hides within-day order (search $\rightarrow$ cart $\rightarrow$ buy), and the 11.11 effect cannot be learned from labels, since all labels come from the same window.
+\textbf{Error profiles and limitations.} In Table~\ref{tab:segments}, weak segments persist on both dev and holdout: single-day users (0.699 dev / 0.704 HO) and $>$28\,d inactive users (0.712 / 0.715). The 1{,}000 lowest-scored buyers (\f{FN_1000}, median score 0.045) are overwhelmingly non-buyers (75.7\%), single-day (54.2\%) and inactive $>$28\,d (90.1\%; median \f{any_rec} 87\,d), whereas \f{FP_1000} non-buyers (median score 0.755) are highly active repeat buyers (median 24 active days, 5 purchase days, \f{any_rec} 1\,d). Key limitations: (i)~day granularity hides within-day sequence order; (ii)~the 11.11 Singles' Day shift cannot be learned from historical cutoffs; (iii)~68.6\% cart-to-buy funnel coverage and H1 \emph{buy} doubling (mitigated by deduplication); (iv)~20\% downsampled training prevalence vs.\ $\hat{\pi}=0.0574$; and (v)~static tabular summaries omit sequential clickstream/PQ representations, a natural target for neural sequence models.
