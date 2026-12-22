@@ -38,7 +38,7 @@ pip install -r requirements.txt pytest
 | 2. Tests, including leakage tests | `python -m pytest -q` | stamps in `data/features/_leak_ok/` |
 | 3. Feature selection | `python -m src.select` | `reports/feature_selection.json` |
 | 4. Tuning (optional, hours) | `python -m src.tune lgbm --trials 80` | `reports/tuning/` |
-| 5. Final model runs, 3 seeds | `python -m src.phase4 final xgb` (or `rf`; `cat` with `.venv-cb`) | `models/`, `experiments/log.csv` |
+| 5. Final model runs, 3 seeds | `python -m src.phase4 final xgb` (`cat` with `.venv-cb`); WP-06 LR/RF: `python scripts/run_logreg_baselines.py`, `python scripts/rf_final.py`, `python scripts/rf_base_only.py` | `models/`, `experiments/log.csv` |
 | 6. Blend check | `python -m src.phase4 blend` | `reports/` |
 | 7. Diagnostics (SHAP, errors) | `python -m src.phase4 diagnose` | `reports/diagnostics.json`, `reports/figures/` |
 | 8. Refit on all labelled users and score the test set | `python -m src.final fullfit --spec configs/final_spec.json --out models/final_test.parquet` | `models/final_test.parquet` |
@@ -59,6 +59,7 @@ pip install -r requirements.txt pytest
 | Path | Content |
 |---|---|
 | `src/` | Pipeline: loading, features, CV, tuning, blending, final fit |
+| `scripts/` | WP-06 standalone runners for regularized Logistic Regression and Random Forest |
 | `tests/` | Leakage and data-cleaning tests |
 | `configs/` | Paths, dates, windows, seeds |
 | `notebooks/` | EDA and cleaning; early work in `notebooks/archive/` |
@@ -75,11 +76,17 @@ pip install -r requirements.txt pytest
 Commit everything first; the command below packs only committed files:
 
 ```bash
-git archive --format=zip -o code.zip HEAD src tests configs notebooks experiments reports report work_packages data/folds.parquet data/raw/README.md README.md PROJECT_STATE.md pytest.ini requirements.txt requirements.lock requirements-cb.txt requirements-cb.lock
+git archive --format=zip -o code.zip HEAD \
+  src scripts tests configs \
+  notebooks/00_cleaning.ipynb notebooks/01_eda.py notebooks/02_duplicates.py notebooks/03_pq_codes.py notebooks/04_selection_check.py notebooks/05_clusters.py notebooks/06_error_analysis.ipynb \
+  experiments reports report/final report/sections \
+  data/folds.parquet data/raw/README.md \
+  README.md PROJECT_STATE.md pytest.ini \
+  requirements.txt requirements.lock requirements-cb.txt requirements-cb.lock
 ```
 
 Check before uploading:
-- [ ] Included: `src/`, `tests/`, `configs/`, `notebooks/`, `experiments/`, `reports/`, `report/`, `work_packages/`, `README.md`, `requirements*.txt`, `data/folds.parquet`
-- [ ] Not included: raw data files, `.venv*`, `models/`, `submissions/*.csv`, other `*.zip` files, `.git/`
+- [ ] Included: `src/`, `scripts/`, `tests/`, `configs/`, active `notebooks/` (`00`–`06`), `experiments/`, `reports/`, `report/final/`, `report/sections/`, `README.md`, `PROJECT_STATE.md`, `pytest.ini`, `requirements*.{txt,lock}`, `data/folds.parquet`, `data/raw/README.md`
+- [ ] Not included: `data/raw/{events,users}/`, `data/{interim,features}/`, `.venv*`, `models/`, `submissions/`, `notebooks/archive/`, `report/{interim,notes}/`, `work_packages/`, `*.zip`, `.git/`
 - [ ] `report/final/main.pdf` is the final version and is uploaded separately as well
-- [ ] The zip opens and `python -m pytest -q` passes in a fresh copy with the raw data added
+- [ ] The zip opens and `python -m pytest -q` passes in a fresh copy with the raw data added *(model-parquet handoff assertions in `tests/test_select_and_models.py` and `tests/test_wp06_handoff.py` automatically skip when `models/` is omitted from the zip, and run in full when `models/` is populated)*

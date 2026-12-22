@@ -12,16 +12,16 @@ Every work package (WP) is one GitHub issue, one branch, and one PR. Open the is
 | `M1` Pruning, Hygiene & Models | 20.12 – 21.12 | Feature pruning freeze (`WP-02`), hygiene + `README.md` + report skeleton (`WP-08`), GBDTs (`WP-04`) and LR + RF (`WP-06`) on pruned set |
 | `M2` Final Solution & Report | 21.12 – 22.12 (23:59) | Parsimony-aware final choice, single holdout, Kaggle submission, single-pass SHAP/calibration/error analysis, final 3–4 page IEEE PDF + clean code zip on Ninova (`WP-07`) |
 
-## Overview (2 Done + 5 Open)
+## Overview (All 7 WPs Done)
 | WP | Title | Status | Owner | Reviewers | Deadline | Blocked by | Blocks |
 |---|---|---|---|---|---|---|---|
 | [WP-01](WP-01-lgbm-tuning.md) | LightGBM tuning & 3-seed confirmation (173-feat ref) | **DONE** (`1cf770a`, PR #29) | Kerem | Ali Mert, Ömer | 13.12 | – | WP-02 |
-| [WP-02](WP-02-feature-selection-freeze.md) | **Feature selection, pruning (`173 → K*`) & freeze** | Open | Ali Mert | Ömer, Kerem | 20.12 | WP-01 (done) | WP-04, WP-06 |
+| [WP-02](WP-02-feature-selection-freeze.md) | **Feature selection, pruning (`173 → K*`) & freeze** | **DONE** (PR #33) | Ali Mert | Ömer, Kerem | 20.12 | WP-01 (done) | WP-04, WP-06 |
 | [WP-03](WP-03-preprocessing-reconcile.md) | Reconcile `preprocessing` branch into `src/clean.py` | **DONE** (`8eef544`, PR #28) | Ali Mert | Kerem, Ömer | 12.12 | – | WP-07 |
-| [WP-04](WP-04-xgboost-catboost.md) | XGBoost & CatBoost on pruned set *(+ Ali Mert report sections)* | Open | Ali Mert | Ömer, Kerem | 21.12 | WP-02 *(sections: WP-08)* | WP-07 |
-| [WP-06](WP-06-random-forest.md) | Regularized LR (L2/L1) & Random Forest (pruned vs. base) | Open | Ömer | Ali Mert, Kerem | 21.12 | WP-02 | WP-07 |
-| [WP-07](WP-07-final-diagnostics-report.md) | Final choice, holdout, single-pass SHAP/errors & IEEE report | Open | Ömer | Ali Mert, Kerem | **22.12 23:59** | WP-04, WP-06, WP-08 | – |
-| [WP-08](WP-08-repo-hygiene.md) | Repo hygiene, reproduction `README.md` & report skeleton | Open | Ömer | Ali Mert, Kerem | 20.12 | – | WP-04 *(sections)*, WP-07 |
+| [WP-04](WP-04-xgboost-catboost.md) | XGBoost & CatBoost on pruned set *(+ Ali Mert report sections)* | **DONE** (PR #34) | Ali Mert | Ömer, Kerem | 21.12 | WP-02 *(sections: WP-08)* | WP-07 |
+| [WP-06](WP-06-random-forest.md) | Regularized LR (L2/L1) & Random Forest (pruned vs. base) | **DONE** (PR #35) | Ömer | Ali Mert, Kerem | 21.12 | WP-02 | WP-07 |
+| [WP-07](WP-07-final-diagnostics-report.md) | Final choice, holdout, single-pass SHAP/errors & IEEE report | **DONE** (PR #36, follow-up #37) | Ömer | Ali Mert, Kerem | **22.12 23:59** | WP-04, WP-06, WP-08 | – |
+| [WP-08](WP-08-repo-hygiene.md) | Repo hygiene, reproduction `README.md` & report skeleton | **DONE** (PR #32) | Ömer | Ali Mert, Kerem | 20.12 | – | WP-04 *(sections)*, WP-07 |
 
 > **Workload & Commit Balance (2026-12-20):** On `main` (`1cf770a`), non-merge commits are Kerem **13** (Phases 1–3 + `WP-01`), Ali Mert **2** (`WP-03`), and Ömer **1**. To keep total contribution balanced:
 > - **Kerem (0 open WPs):** PR reviews, `WP-07` 3-member `"approve holdout"` sign-off, mandatory 1-line public AI chat link in `acknowledgment.tex` (course Sec. 11), and Dec 30 demo Q&A covering his completed Phases 1–3 & `WP-01`.

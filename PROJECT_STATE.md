@@ -16,7 +16,7 @@ _Last update: 2026-12-22. All phases (1–5) complete: WP-01/02/03/04/06/08 merg
 
 **Final model: `A_d_p4_lgbm_pruned_3s` (40 features, 3-seed dev OOF 0.78602).** **Phase 3 reference (2026-11-08): `A_d_p3_r_search_raw_3s` = base + visit + prod + search_raw (173 features), dev OOF 0.78457 (s42), 3-seed mean 0.78464.** Previous: `A_d_p3_prod_3s` (139 features, 3-seed mean 0.78415, public LB 0.78160). Track B = Track A (no hist_* family helped). Phase 3 started from `A_d_base4` (dev OOF 0.77257, 3-seed mean 0.77264).
 
-Public LB so far: `A_base4b` 0.76999, `A_d_p3_prod_3s` 0.78160. Final submissions: see `reports/final_fullfit.json`.
+Public LB so far: `A_base4b` 0.76999, `A_d_p3_prod_3s` 0.78160, `A_d_p4_lgbm_pruned_3s` **0.78359**. Final submissions: see `reports/final_fullfit.json`.
 
 Leakage gate: `pytest -q` (tests/test_leakage.py) must pass for a family before `src.build_features` accepts it (code-hash stamps in `data/features/_leak_ok/`).
 
@@ -461,8 +461,5 @@ The pure losses are small: each single event type is largely substitutable by th
 - Folds fixed in `data/folds.parquet`; `src/cv.log_experiment` is append-only and refuses duplicate exp_ids.
 - Environment: `.venv` (Python 3.15); added `polars`, `pyyaml`. The machine is macOS (10 cores, 32 GB RAM) without a CUDA GPU, so the GPU plans need another machine or CPU fallbacks.
 
-## Next ideas (ranked) — stage C, after approval
-1. ~~C1 LightGBM tuning~~ done (WP-01, see above). WP-02: re-screen everything rejected so far with the tuned parameters: search_raw (passes the paired criterion, fails the screen), act_dd, buy_dd, cart_raw, btyd, promo and cluster sub-groups, Track B hist/histm (histm's leakage stamp must be refreshed first: `pytest -k histm`).
-2. C2 CatBoost / XGBoost with the same folds, inner early stopping and an equal Optuna budget; CatBoost with low-cardinality categoricals (main category cluster / main url cluster).
-3. C3 rank-average blend (weights on dev OOF, grid step 0.1) tested with the paired rule; LR stacking only if it beats rank averaging.
-4. Final (with approval): `src/final.holdout_eval` once, `src/final.fit_full_predict` on all labelled users.
+## Stage C status
+All planned Stage C items (LightGBM tuning, feature pruning, XGBoost/CatBoost/LR/RF comparisons, blend check, single sealed holdout, fullfit, and diagnostics) are completed across WP-01 through WP-08 and finalized on 2026-12-22; see the sections above.
