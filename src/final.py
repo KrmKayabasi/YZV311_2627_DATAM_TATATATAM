@@ -190,8 +190,11 @@ if __name__ == "__main__":
     if a.cmd == "holdout":
         print(json.dumps(holdout_eval(spec, a.name, a.force), indent=1, default=str))
     elif a.cmd == "fullfit":
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         fit_full_predict(spec).write_parquet(a.out)
     elif a.cmd == "member-holdout":
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         member_holdout_pred(spec).write_parquet(a.out)
     elif a.cmd == "member-full":
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         member_full_pred(spec).write_parquet(a.out)
